@@ -1,0 +1,3747 @@
+diff --git a/tools/ui/.gitignore b/tools/ui/.gitignore
+index 0bb8c9b3c..cae595cf3 100644
+--- a/tools/ui/.gitignore
++++ b/tools/ui/.gitignore
+@@ -30,7 +30,6 @@ apple-splash-*.png
+ apple-touch-icon-*.png
+ maskable-icon-*.png
+ pwa-*.png
+-static/favicon*
+ 
+ # Storybook
+ *storybook.log
+diff --git a/tools/ui/scripts/licences.js b/tools/ui/scripts/licences.js
+new file mode 100644
+index 000000000..930a0b82a
+--- /dev/null
++++ b/tools/ui/scripts/licences.js
+@@ -0,0 +1,34 @@
++// The licences of the packages that are in the built page: node scripts/licences.js <folder of a build with source maps> <file to write>
++import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
++import { join } from 'node:path';
++
++const [built, out] = process.argv.slice(2);
++// their styles, fonts or worker are in the page, and no source map names them
++const folders = new Set(['katex', 'tailwindcss', 'tw-animate-css'].map((n) => `node_modules/${n}`));
++let maps = 0;
++for (const file of readdirSync(built, { recursive: true })) {
++	if (!file.endsWith('.map')) continue;
++	maps++;
++	for (const source of JSON.parse(readFileSync(join(built, file), 'utf8')).sources) {
++		const m = source?.replaceAll('\\', '/').match(/node_modules\/(?:.*\/node_modules\/)?(?:@[^/]+\/)?[^/]+/);
++		if (m) folders.add(m[0]);
++	}
++}
++if (maps === 0) throw new Error(`no source maps in ${built}: npx vite build --sourcemap`);
++
++const packages = [];
++for (const folder of folders) {
++	if (!existsSync(join(folder, 'package.json'))) continue;
++	const { name, version, license, author } = JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8'));
++	const text = readdirSync(folder)
++		.filter((f) => /^(licen[sc]e|copying|notice)/i.test(f))
++		.sort()
++		.map((f) => readFileSync(join(folder, f), 'utf8').replaceAll('\r\n', '\n').trim())
++		.join('\n\n');
++	const by = typeof author === 'string' ? author : author?.name;
++	packages.push({ title: `${name} ${version}`, text: text || `${license}${by ? `, ${by}` : ''}. The package has no licence file.` });
++}
++packages.sort((a, b) => (a.title < b.title ? -1 : 1));
++const line = '-'.repeat(80);
++writeFileSync(out, `The packages in the built page, each with its licence.\n\n${packages.map((p) => `${line}\n${p.title}\n${line}\n\n${p.text}\n`).join('\n')}`);
++console.log(`${packages.length} packages`);
+diff --git a/tools/ui/src/app.css b/tools/ui/src/app.css
+index 8c4056477..8efd9bbcc 100644
+--- a/tools/ui/src/app.css
++++ b/tools/ui/src/app.css
+@@ -61,39 +61,39 @@
+ }
+ 
+ .dark {
+-	--background: oklch(0.16 0 0);
+-	--foreground: oklch(0.985 0 0);
+-	--card: oklch(0.205 0 0);
+-	--card-foreground: oklch(0.985 0 0);
+-	--popover: oklch(0.205 0 0);
+-	--popover-foreground: oklch(0.985 0 0);
+-	--primary: oklch(0.922 0 0);
+-	--primary-foreground: oklch(0.205 0 0);
+-	--secondary: oklch(0.29 0 0);
+-	--secondary-foreground: oklch(0.985 0 0);
+-	--muted: oklch(0.269 0 0);
+-	--muted-foreground: oklch(0.708 0 0);
+-	--accent: oklch(0.269 0 0);
+-	--accent-foreground: oklch(0.985 0 0);
++	--background: #0a0e1b;
++	--foreground: #eef1f8;
++	--card: #131a2c;
++	--card-foreground: #eef1f8;
++	--popover: #131a2c;
++	--popover-foreground: #eef1f8;
++	--primary: #3f7dfb;
++	--primary-foreground: #ffffff;
++	--secondary: #1b2338;
++	--secondary-foreground: #eef1f8;
++	--muted: #171e32;
++	--muted-foreground: #8992ac;
++	--accent: #1b2338;
++	--accent-foreground: #eef1f8;
+ 	--destructive: oklch(0.704 0.191 22.216);
+-	--border: oklch(1 0 0 / 30%);
+-	--input: oklch(1 0 0 / 30%);
+-	--ring: oklch(0.556 0 0);
++	--border: rgba(255, 255, 255, 0.08);
++	--input: rgba(255, 255, 255, 0.1);
++	--ring: #3f7dfb;
+ 	--chart-1: oklch(0.488 0.243 264.376);
+ 	--chart-2: oklch(0.696 0.17 162.48);
+ 	--chart-3: oklch(0.769 0.188 70.08);
+ 	--chart-4: oklch(0.627 0.265 303.9);
+ 	--chart-5: oklch(0.645 0.246 16.439);
+-	--sidebar: oklch(0.2 0 0);
+-	--sidebar-foreground: oklch(0.985 0 0);
+-	--sidebar-primary: oklch(0.488 0.243 264.376);
+-	--sidebar-primary-foreground: oklch(0.985 0 0);
+-	--sidebar-accent: oklch(0.269 0 0);
+-	--sidebar-accent-foreground: oklch(0.985 0 0);
+-	--sidebar-border: oklch(1 0 0 / 10%);
+-	--sidebar-ring: oklch(0.556 0 0);
+-	--code-background: oklch(0.225 0 0);
+-	--code-foreground: oklch(0.875 0 0);
++	--sidebar: #0a0e1b;
++	--sidebar-foreground: #eef1f8;
++	--sidebar-primary: #3f7dfb;
++	--sidebar-primary-foreground: #ffffff;
++	--sidebar-accent: #171e32;
++	--sidebar-accent-foreground: #eef1f8;
++	--sidebar-border: rgba(255, 255, 255, 0.08);
++	--sidebar-ring: #3f7dfb;
++	--code-background: #0f1526;
++	--code-foreground: #d7dceb;
+ }
+ 
+ @theme inline {
+diff --git a/tools/ui/src/app.d.ts b/tools/ui/src/app.d.ts
+index 5264e5cc4..f67231152 100644
+--- a/tools/ui/src/app.d.ts
++++ b/tools/ui/src/app.d.ts
+@@ -1,8 +1,6 @@
+ // See https://svelte.dev/docs/kit/types#app.d.ts
+ // for information about these interfaces
+ 
+-import 'vite-plugin-pwa/pwa-assets';
+-import 'vite-plugin-pwa/svelte';
+ 
+ // Import chat types from dedicated module
+ 
+diff --git a/tools/ui/src/app.html b/tools/ui/src/app.html
+index e1de226dc..42238e271 100644
+--- a/tools/ui/src/app.html
++++ b/tools/ui/src/app.html
+@@ -2,13 +2,8 @@
+ <html lang="en">
+ 	<head>
+ 		<meta charset="utf-8" />
+-		<link rel="icon" href="favicon.ico" sizes="48x48" />
+ 		<link rel="icon" href="favicon.svg" sizes="any" type="image/svg+xml" />
+ 
+-		<link rel="apple-touch-icon" href="apple-touch-icon-180x180.png" />
+-
+-		<link rel="manifest" href="./manifest.webmanifest" />
+-
+ 		<meta
+ 			name="viewport"
+ 			content="width=device-width, initial-scale=1, interactive-widget=resizes-content"
+diff --git a/tools/ui/src/lib/assets/logo.svg b/tools/ui/src/lib/assets/logo.svg
+index 05424790a..b3bb367a8 100644
+--- a/tools/ui/src/lib/assets/logo.svg
++++ b/tools/ui/src/lib/assets/logo.svg
+@@ -1,7 +1,13 @@
+-<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+-    <path d="M244.95 8C215.233 8 187.774 23.8591 172.923 49.5999L95.6009 183.625C60.2162 244.959 104.481 321.6 175.29 321.6H208L316.977 132.708C348.959 77.2719 308.95 8 244.95 8ZM208 321.6H351.947C415.982 321.6 456.013 390.91 424.013 446.377C409.155 472.132 381.681 488 351.947 488H271.29C200.481 488 156.216 411.359 191.601 350.026L208 321.6Z" fill="currentColor"/>
+-    <path d="M208 321.6H16L106.462 164.8L208 321.6Z" fill="currentColor"/>
+-    <path d="M388.923 8L208 321.6L253.6 8H388.923Z" fill="currentColor"/>
+-    <path d="M304 488H112L202.462 331.2L304 488Z" fill="currentColor"/>
+-    <path d="M496 321.6H208L419.399 454.4L496 321.6Z" fill="currentColor"/>
++<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
++    <defs>
++        <linearGradient id="llapisLogoGrad" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
++            <stop offset="0%" stop-color="#182b8f"/>
++            <stop offset="100%" stop-color="#3f9dff"/>
++        </linearGradient>
++    </defs>
++    <path d="M18 10H74L90 26V82C90 86.4183 86.4183 90 82 90H18C13.5817 90 10 86.4183 10 82V18C10 13.5817 13.5817 10 18 10Z" fill="url(#llapisLogoGrad)"/>
++    <rect x="32" y="29" width="7" height="34" rx="3.5" fill="#ffffff"/>
++    <rect x="44" y="50" width="11" height="13" rx="5.5" fill="#b9c9fb"/>
++    <rect x="60" y="29" width="7" height="34" rx="3.5" fill="#ffffff"/>
++    <rect x="72" y="50" width="11" height="13" rx="5.5" fill="#b9c9fb"/>
+ </svg>
+diff --git a/tools/ui/src/lib/assets/mascot-eclosed.png b/tools/ui/src/lib/assets/mascot-eclosed.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..efdd0b64c89284e94ec2c362b20ccf8770742455
+GIT binary patch
+literal 29778
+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
+Pe{FGRZo0E^Z`A(*Q~x`F
+
+literal 0
+HcmV?d00001
+
+diff --git a/tools/ui/src/lib/assets/mascot-eopen.png b/tools/ui/src/lib/assets/mascot-eopen.png
+new file mode 100644
+index 0000000000000000000000000000000000000000..a2057a9918bf02c7fa0886b4048166c001783f6f
+GIT binary patch
+literal 31282
+zcmb5Wdmz*O`#<g+QFL%9%#FL;&bM=7t1R3lxvRH?OgSWnStXiTL=Hu9cMBnNs;N}V
+znQV@sa@e%Wv6;jsWLQkX?^^HA`}_az5BJ?+d+oL7>v~?-<Miz2-$xxcZQQw0L_}oM
+zp}!6u7ZDLf!H=!96#R)h?~@JuPc-bfqn*g}9<@pMjYPl!=K~@lWofcM&q~7YWiI^X
+z9ws7Uq$T_jee(I!zak=$9fuAc_zxa4^GW6({|}Km0w+ajiS2(!mCdeb6`X3@{m*_M
+zMUMl2KS=i35?8ce`jGUqYJc~Xs#<JSz0M#LIX1aD*p_r-hqH0$4&R-f)lU~+dk$$I
+z3qE=B+{b^bj!AAG%HFf|X<@#8ePO-FdWn@~tQ_j_b1cJj`fmwx^jZwZW~re|CA}(;
+zN$&R4Wf>1v1~Si)J67y-EwO`Le0<}1CfPYR8!@Ylg}*Xmj;$6s!(W{vP`%-m<nAMB
+zODXWm%IwLx=w5iGr5W=7*F_%ew)vtge4k~b9OrLA*bMbIl=q(lY8Lc!VHmtt?t<M!
+zK)6oQu89j>IhRsz_&x9TAVnHXwVQeSiFW?5J%8db)%!vF`o8E~OI(`*_fNzb=i_Xp
+zMEd9wewHE5`?pt{7ukRFuj%7#&;FJ^vU5KApWO4jC*wL^KNYI}re?Z{qogp~QDPVg
+zno@%$_Q%eY+?D@)9(A=kw8`bo*MJJ^(tO?p*@rR&k51VlM~9(<d=J53<)o(;H}b*<
+zXHkrq;7CM2ysq^mg@4WWW~`esN>(j_vV&kq#18UzNxZ!2KyNj$uqGJM1Cn&R>A`qW
+zzQW7x{6FxLgd1LRzdm%gwnY8oG*V~UAJGWHMxwNrjBQ+AGO4`ocHsv0xchs!?{0~t
+zGgg}1)k|tG-U=f7&xS1Mr_oG!MO;bV0%IFb6Th8SG;ShLs^V1zn#GpY*12qzr|dn{
+zP^^4&gL<b12R=A5d{mpAz(7y`hu`8%NuW6A%E-oU9@9Lj^WycRTO(h4O48Kmqow)u
+z&EB*pmiUL&S;-g?l)SAZQWPWWool&mYn+-mMMv<V`Dj7Xi-b#fE3w9nZ0D0qZLWWc
+z72fjUs}=j8pD~A^77l4LzN^t1Qft(w-|`d%&mv8C&|Vt4T&Ih>9QgIg(eY=JxZi(w
+z?kzQE*?p}2xyOds{q_&ywuaY_Qh$9IQU-2q)Kv#5Vk|FuRMwF`t`oU{p8kWV%U0xS
+zM(DxnNo)9Q;0nJlGhKoEJN|?is{ZvKakXcunU1|vUv5~eo7nhtZ`+HPKq{idNXev2
+z{*q;#&HBZC!ZIjU;3^<<+j$>84T=$^?`K}-pC-{$PgNwh_9-AYYKXenQ{;Z#$Zekk
+zVflw`o4!8Sz;-=Azn*r@&4E6iJ$=K%<>Us+{<LOJtnxMa<`X%X>Id5@b$79hkB_Z)
+z!p69~x%qh?`};N|Wm1>7%)M>ZSQmWqn84tIUbOIz-tqq<_(}eCFVFaOlOLpBv}7af
+zDO>S*UEK>r%PTW_@~C9eJN}b`r2as*%&)3@ygg2>UHs|MuRa@inxTcS*cC4lc%8kT
+zQ$BN1$2YiC+Dd7N8;4Uru(xsj9jjqw(p7%FAvC9;uX1vWK*9RR4rEq9d0nvE54I@r
+z0FN-jH~3Ykzqhqapfd3I56;{88wCnhhMLoV-tbbP9i4b~)hM@San7L_8^lCUD^QIH
+z*CQF^yZFYxZm%2vC)bj>OTy+R#`mWPb+14(r0_vOz}b`{M|Q5;+qCvMZT4f{7QRBg
+z9#8SV6?b0xl85c<Cl4mGF>P}nucsAcz2{34P{iH2HQ$y)ST9}mh`QVa9-5~>Q)}3a
+z7w(~h=xgZ=3n@BTmms$9)$NCYOxak+-p*08fuG^~dL}3<A!;-+ltfx#QvYMFDA7?^
+z5on)dVfnu!FyTyDzI3REEnkcm_&A>Ra;}TMkRG!3vLl?YXO4W;6Pv_4#82HRKX`ZR
+ztn%Zzb;)4nIlV+-X-YJad0U3<0_8B;{L^cuo-e*#R7ApuD95>=g%zx7D6#iel3Sj+
+zBt?sW=`5Abmvjk^Lg2+3O!0XJui;agU(y{$(bI%@OvGj3_OX|~q$2-f@1!U}+S9;<
+zZxCc6P@w)sl%QVZpN_t7c&g?JCx9T0C=!;$ZP^3QIqU&xUQn~+-zmEiG19Q^8;J;f
+z23tR8<cE$e?|5&qVOsv=A%1zW72$tdZxpuPM$P{3+mXHVK{d3`DY3`r7MirVnwPdy
+z|HGe-#3=GVUMat@npU1Lr6FJBCev_%S@CNNU1yxNef5Ma6Je_OZL+N?rCC|rB_Zva
+zGL(8<$mov@M8r;lG$s{uhT7e%&#)o?ze;z4*5sG)Thg3DX)Y?Y7D13erFd>{NQOOX
+z!hg#fuuV7gSoc$~mGVxQt4^SFd)i7^!@7O?&BqmeLH5@-`+KM~nY00cC5*Y><<y1r
+z{^)QOP&1VS2{(iruqHzKvNT5fC&7euQU$9^2yfQr9^)ndh7V^?6>#Q>)#q0a%Om6E
+za}oCR4aW2`C>hqjn(RXY!cC0VPXj+!_S7M!Hv1S~j1%d~(7)dI=JO^?dO(WR)8oCq
+zSm=stc>U}DTR_pF%E<uf%QrA%d=Z)+JCeJFms7xLb_>C6sei&v7_Erh-H{fjyoZ@m
+zcqL>=Fi0J@dog8A__oc&=@2v15%yysFTuf6-d0q@M;T4oi8rPDJ6YO3ueMc0#bJK6
+z(VD*uLcXQHYArp=PQ@7V^-y=Vh`Y4*pwpT-XR}1|H^7!xuvJH<8@^d6Hj0*pKZyIa
+z3@4>8tH_t_4ZP-MC1GW#%iYynQfZs){UHqbj;}(z@o5i!%=%KROS!hy(;~L3{cLUF
+z|C^1<70$UgHy+qLCVEoGna<B?I9Mq~^k5dV?HLPACm3j+IbWec8!Lq+y-8L3`E;{)
+ztXj(k;ePFwlaGB~!X7YJ!<H6tVoM5=7?IEfDeYRtMucc)7`N`{?>0fai^+&M<^8{2
+zzgd(Lz_sQj?~5vEJ3d$EnT!xMmO+YPq>;~NOnAGu(u!Y3qB@K%Sz1If+Oz;Bu9=?1
+zOHwiC-Gdp|^O3G>^t7!&8m~u`u-S+aK}u=Fm9)485w@bz)sceqX>K!pccD&m@My5v
+zg3m=^U#5P2AS0Zl9)IYvEe_DdDbm7sh$5x(H(<8Yv{duoq_PBi+KvVjB!!Lc+$rgZ
+zt+aN5g*|05Ls3ja>%ZTsEeB!m5-Shm0g6koop+dry&Q?MabRcNz(m+V74Fy~re4&S
+zuJBqfflY1`r)cnWIgy(D;~tp9%+h3*$)}%x*qj@C@*80@RZKY2ng1>Gyc_lohCii4
+zJPbk+M88UByR>UoiVR=g=#8n^|NC0?bJ^4VVvYMdRq4Cw|Ld!vxt8JRf6zRFSiTA_
+zxX^7&1F5j2i4*Gv!{9OZ@hsCxT)wxnS+*dFm(i@cZW}RHF;IqfdBh8!8v?X&?q$-o
+zzHQT|MW}Ci&P|I-cUsSLBl|@Oa{J_=S`_LP2>tUfCN=Tagu|Wbg7F=u0~gWz-lVE}
+zylGZ-G`1;&CtoQWn_Ac>y}!1^Z3k5gme+)Lob3zk{QHcd{&z-7TFnho=fc1oI;~XL
+zK(eDXg&pMU1JQ^`>5#GqO-YOo4ld?MC3)L-d?+uNOsO@n{bC*2HYj?9b@WEz(;&M`
+zUq(98$!P(E$Ls{QY@y?*cE2Q`6cZ@vU$;o~;=RsBv{<p`e<$SK|C1jQ(ZV>Kh>183
+z&m?f0m^w_upq#kA%T!k$ntPZn2?edsU|QB9VCtuM>Jg;9k26belHzA2vYhGXbV58n
+zNK$@Ps=3U8&COGaL}~ZqLAFt)Eq&sA+i4M`gs~!WlkGuyRm{`zvN_9m#C19v_u5Y<
+zw0!wk#AmY3@4s#vZ*czGiJM7oANbst$*TwZ?H<cwWN3Q4Ez@x@?#u;thH1@7+>Akt
+z7;%zYXPci_IXS9EOHW!TaMqoRzO!@Pd)gA~1C3e^nY+8sHTk!oLOffS8z^XNVzSZP
+zKO&HTE8HZJo9b;h;>YJAY&SQg&)epX!Du-5HR(*B8SnJYYi{33Bw=&-!$fdinxIF#
+z$$nUnb(svClox22R;V+C*?>&XGY?r{PJbCy+xI_clJbeXDRDnQNelIhvR%j76-|*m
+zQT!X|bpPQ?N9Yk^ZJ<mf(u$OAnA?gCTavKG$s{Y*M!seC^p~?)8UZD8BZ>cOmv4qD
+zn-!*aZ$-&hzE@z|9SS69{xpYm1Z)hwrS-Q6X_lV_aud~*u-j%A{qX;8!HGq_Ef*WA
+z7w6{x>N||5ww>PU{G67oL4Hn=&Zuk^Re^9oV9O6d9Lzobc~#3|t&xiz>_0U;taDSc
+zR7b>e2R7wYS5UFzi<CGw#RfgDD}Gc2oz|k$?ip{Ki1@6WKv5!K$AZmV?Ovd{JBvAX
+zf2NSdB3v02wSm0vvb60y6#@cp(eu4>&N47cRrR7P|477Fp5Fg%Pj+PDS>9jFuzm{%
+z%Gu7+jox~M!t*ddo}g|YYf9q6*tSj7C`tk--8yF}gA|ePO%EV!ZaC4#d8`dZy;~n9
+z+=f#hP6@l<J=Ys;28t+o<o~rAPOJ_a&HInwF1dpt+nkk*NUbTfchDoOsUuTa_}27a
+zd+Djdmp>6c;id!5fR7|J4!|Tn;|K^7VW%u6-{EP?435L_Z7F{RG4<1`x57jI2zBue
+zCXoexYlDZ#)?vGwg-Nd?*}A}dzDpxF!Q(7Ua+V)uI(Q}`T6B7yy!`%z7B|kWtK?Np
+z1{j2XGgFW+fAUz?E7r?ZV9S#xyy3Z?hyUn~8OCL8)F@I8CP?Q?A&RmpU;piafM;Yw
+z0|+!?cdZqF?ZZu*zTj*5ZBH!;64c-M$D3i8Lyxi9gdF6Hxt&yKh_(Q<D=%z{tA`&<
+zM&d1GVxJzD4lNY+h)Aw$EN*MBFYg#%%h1?`Nro{JMYb~N@Jtd8z39YieJ2Ej3#5R3
+zTdM!|VcYj=_kTD*7lVm>mTJ#C&M0OpHfMIQnGUD1QL1(>EgcNi4U}{<U}#6qYdKT;
+zxF5tQ(nU&6z5oCt*)jqJq`Yk`q9utP$UDaKadxq$`|?b9cHBd}<H|eM@WIXcrh~AS
+zTIhl)UAz%;KjrO>TvJvM&lQ19`3(Tg@f-wNeiY4DpdKI6W*_2LW@Zt|Zr3=dT@ljx
+z$--Nfaf0u7!Q#+1zO-;tZ{Zt+?j%&@0C0LZsYy6A_Ut_Lr1RA89vC^Ks77$q9##-H
+z&pL<+ps!Dp;cQNDW;?af#nTFuC5^8k5?l_XwYU{dYDUOGQyPUjgEp+ZLl6Ha4AB00
+zbAHe3UKobVDFyCs2^u2SO%<7<2J3o^za5_AMrifXh00>aiKHZr0>>fDgUJu}6ykFZ
+z!)(AEDwTi`!?=uY<9>((42vKtdSGNwVyuI|mPeCdP1IfDZ)B?wGZ^~N`490gyqXEc
+z6{pA@q(`Gt|E~o!{*FE8AbknBf&NgFpj5t{FC^3re|O5pb}%ZM0=Z|IzQ9f88cs2N
+zIRrhz+iXk*xub{wC0tPoK1`H^rcX>mWgummpO^65xx+d>CwEEgG1P_4CELt7%W0A|
+zM@nI~!DW>XK<VE^kR}5Sjo<U_xUT9rb>dcJR)wcv&^$Gv`>NiYLh!#YVcw1V9fZ~{
+z1Ocx?ix_Bl=<zP%^unyYET5rbwyrZ=XA^CHF|$folg@Vkw4QppbIeWIMii4_24oFr
+z(q1`nV<`=vk|HQGf1dC=^j16e@L^;UwgM3Mqt1NR`Nq{G=sKqvni8RV^i05|!nXzz
+z5E$nZ`%lX5kIRM07l)B+ILrm05Dp{1tqBdB|1c8`)4>HTpQUn)e>aK{$RXHU*6^wx
+zr%Mx%q6$hXRZXRP29FD*37UdRGh{O9noBE;BnkOmCa*LFVTnBG(vtP^HKS+Y-&}+>
+zJ&YIbK{^6ur>9wK!rfUIaKgY$q5QDsi-dREU>hSM#E|hu5>T^cPWHxumCtUH`sS14
+zo0vJIVYVs%%ebEuX#{RRlmxf`xU8VgWf$U1`1KpEaz#qXee=>pC96%SO+Zo(cP<E@
+z#H*v?X+>FL`Ir26#RFb{@%ju8_C&j91R46;AjzJxFwoMsd)F_7|Dmbv%S(ZK*YQD;
+zWY2Y%z{s5hFTwF<xQcu|!W^lFEt@&U6K;Lz0V=pHC^g(<B*L85Gw!EhyCY>J66*6`
+zy8<+C=UATt)%GU$&`%$3LQxgGTevpI0kx_S%gAmrNJ-m|e6Fc@yXQ^Je1_sBk`7!m
+zynPtHQJDf)g>ajBo$RJ+D~UR|xwx>TrQ}vkdMvD?8g3W<2I(Wfpf{PyLBQbj8NOKK
+z%Vf?@jeX2?ZuT_Q5bnT7ll@(;(dVXSbE&vSi_&2^>UM!0G!M-P8cb;Ao!A|OeqiX1
+zqq2n?K;DpV4&#pJ%doBaZ^y7Yv;97>trHVOlFH6lB+|)&L)x_oTha1&TKP{VBl{(x
+zC^Yf9yvN)v0-kMJb4L!M1%8Z7R0wjY5W=@3@}momo<s9{14n~f(f_mpIX@(yx#Nb1
+zfi70QaKQs(53ouRRsMSa^pgU&s>!oMrPoP={H?vErmUAU&!{Cy&h&Oix*rG1OIOIy
+zL`t_^d%l_AnnT(E?>)@ZJ<Bbt228mHU^X@~mfQz~FNqt-PEgvhmCDG*C?oyv^s3|D
+z-0+N+=+?kqq+&;di<9>Eh4Dka`nXA)l?5EEMJVjejMHJXW|n+*WcvzWuhUKq$=(L6
+z2hHkom{ZSpTi%&F%??8^on2CEH&ZtY0o0!o^`ycL+E}bWI0vqkG%MTDTSLW~p-4aS
+z?bvOM;xR+pJF&cn=15D{TjBG0IukfHvq$*e(*PO8>FtG9k{W0xW2(iGabmQzjOH9G
+z-wd0K0bkx!;Nwi$2>mN|F4KahLU^dJFG<*pO37QH{^la<ts0ki5LB%11(TZ4p^Kl1
+zY1nZrU_RUF3?Y0<;s9c^zi&jwQvldsvd)gx>8)teBo>l&dc&MuLPOJgzKb9S_?P(A
+zgOxm5xG(4oAPzloFsG5(u7Oe85-`#z31ew*F}x-~7zwDc5Q36*yz#^FKq!mfqYKGd
+z@rX+5-^>N0-RWkuOU$XJD`#a#Jk2Gn2Y7@;%v_*osqDzXYs&C2N{Sp`oEX)2@RZ4K
+zyWO1BFGR(1Q0;nY)e^MhL)+Mz#837PZBYa{<aZL{0Pg1zx&<<Y^d_^KN0UT1`Of`T
+znnNDLwq<gf9T`rcQONy3cf}g^Ivc|*PvS{-3~d(#h2RV?mrueF#LD-c=ok_qjE!M8
+z(2jZtSOm@2-{owwU-CW(qUGd~lBjrKslY4v((v6BXfR>;cgdVWWf5p+qrQeNsyJQf
+zZ&NKL*EkH{V#A_<ippH2hMJ?&m$%)-`11~e-1-Mz0u^s0iIlgAB}wHcVMI0JIzW(A
+z!QVi{xjhDHWHZW^$z)V8%E(Dv*B!Vy5^U9w$YydMlBt@OFk1xI`%B2rU3k|s-DFY1
+zHVf?1i~paWL4bQT@fi%+O52+l1?ubbr55ncV|)o%GBqrX46WQSkE1KZJTyh2JoHP`
+z8(pm42yGJD@)uj)|6v4xpZ)X4N6`QfDDN^dM2Lf0;&i?_?{`9Y4oQlHHm-hs!P%wA
+zip5V32_B6Kjz0s8^p<yPBA^s2Lj*qDlO%?51sE&_B8Z%AB7y~gjU<Ioz39u;B!*-+
+zH~C`a>HPl1ObcWpA~<RcKwtMXzjSh7`;8ARX>6tBB#b?@8CUzX7Doq|Roev@ZWgwb
+z6zBl*s3ezEBgbDJemwcXmYE_fZ@hm(QOyTGWn4wzXzl=zik;MUEL`QV95Q}$aWm(D
+zPLq>EnmIB>^}2i+8bDLJvwT@Axr4nh2((;OL(=#nb(1BsthtI|!tbv`1QW(Mkz>x3
+z>loRQu1(EHi~3X=cLRBR3?nRM)Ge6m%2;?&+Pmn(9p~*T>HyXTJ>;OI@mxx5zZY`m
+zZSn?0U{pArZ_9t_Oi6e05CG>EDk^*UWVY-Eg?bENT5n0-ZgC{Fx`k01MOL<R2_`&t
+zJ9$X}c=5vZ;Ih`ak9M3v)-HP^>}YN*wBYTHWGuz5b4n6AKd=jsAkvy^?!g0x64`>3
+zr`{#Io#CMLi=ny8*~X_8cC-&|=le0kcyBT}?E1<CoD?)+=zqB{c{02wO<8+CYenqh
+z-_2BRG2Tep4}gw$suO;gvW6xKpd2KU;*HH&4zrWGDYsz%d>|`h{9cp$-uU~v{ExsH
+zhvc&2g{|=G8ArC0Jw+F9!aonYAyygi9frc_96bT^-p)zx<DvqM5s65xy+OK8w*xj6
+zkNKLRcrfjDP5&Y+jfeCl1AzK*|F}A95tQow1K2~j(~>nrDS9vl0JsCqLwp9JAfDD-
+zVgcM`7~k2$hf@4DY0dZRMDzJ`AN{gY-9aBFUoi;!MN2=uSI4FN7W!ZK8KNmL=fR>m
+z8%t=!!F5`a07L?m5ej68YFleoJG(VAiTfdt@O)gd!}Hy|8d1r1!^pTHk+}!V3kix5
+zLD$eFf#TCCYatxnH2^`br&ZGwh(+Uv1a_QAJ>nK#B^l@<lTpmOV@7+gudm6EbEaIQ
+zKTN>wP24YB_#8wmz^|j`KvN~^RS3F3@D%{iHcwR}A5ONh7jiHX4R_6i#Z2bpP036j
+z?`<_hCSuOt(d@0KLKB%(1RWdwG$`2y1QrjTs|Z~+Sds6;3j|q11_-wb{xMfLdit|T
+zaMhGTP8EQ!$CLIw{COAnfF|birw>wV<Y<C%ztesK9<3q)xAVV>_l*ySyrvI=;H_kx
+z?48Ca7P#|*h>lW13=EsqgzpnT$mo@&dg#69`=s1r;GwG|k|gM8`5yjp#)9&Wt+rWk
+zd!R%Jw+W&EIPCAyw}GYr0nQ;Md5KW<06Ufx^!ZUgFv8d$>|L${dablij5j8@Q26RQ
+z{HV^hfHwx{`qe{~%J)iKK%aVvDeT*hiZ{HgLb##kfTp*C-vTx7A`Uc;tx1q;_%dht
+z;`LuxLZQFIanLp&-m01Q7caAyvIL-5Q$wWAylT1PFFUebJ~p)t{WMhCFT?HvSX0W^
+zDK>-T7SIh9_el!1wGOtEn7n1J9${PUYpx~ol;4Xmcm}mJLqoIe{8LOc%$vZmXTed1
+z#1l437E6bG3WIJTLU6fFNwtB8?2W-D0i7V09!wAgK$cPkXhaNAR1)hZNjuY-Qi;T7
+z$8sOD?^MJ5X5m!_S-U~ow#q;kwDNbN;ti~wEo&v}6~Je*+QQXkKZJ=is#PpQ*z@@~
+zUu%|`&K3%B=EB?HU3lf1i#R|}EX;bxzd)V2#(CFb^&Nmau+KwjO{KRHvGRA&ym=R)
+z&M2$a0=qEQSQ7XrD9DwQyMU@6f^Xu*1FWWkFEpb)aW;-;xkkc{ISE?qiJKcv<?$a)
+z3Jnz?9m+wG+mUfz+Zzt@^_qb@DbnuFDK)_se~Z^|hS9_Utau&JK&u&T_n4vT#m+IT
+z?8y7g!agb8h|1?21KcgGPToqeSFlk8G4OZc??E{)fZZajc{=}h;vr`jKw4#UCxZ!F
+zZI(EUjEv($rLmav*Hijj)$re59*&H%SsM_gq?cZ)<T*b(A`xNgJX-qaAh`%0p(!D@
+zx}(XL`xxL6Jgv7A)f}#j;Jq0wo~*nRw<BWF>?15v#*k-(8zq#fUt^o@l?R@eRk&Rf
+z`sdCPU4lI`7#c7?$jkj$j*wx>moY&$3%)^$mv1iC4waytXPzL@s`~3(ELlO$bk&RK
+zlv`rR@2As-namtSHSG*@D6~8{q91N8^w;{?mu`vPRMzR+tdH7abxTr+5|r)Wvq8xM
+zvr~mAjkqqayaRz(?15dMguuATcpd%N<fM)>yi`b5KIl^SJPr$_EF@A6`3xwQDGG4j
+z39v*R7-i<o(0CRYCqNa0?e+p7*bW?$CqdMlw&S{Ue<${Xa&3ff3y_AkZN*B&C~HLR
+z)P6ymY1sfR#*WVNVTK95kC8BsCI`0kH7`9^YB&TEbqV+T8S1k*%tin*c4N;r05Oj2
+zw;#ml5$^rX)Ngi#!DyR|xK%B!p^9_L9csd-q}<Zuj)p6SMB&Mfz1y6PD_@`KlnWt9
+zlMd1+2H~O`o1b&I14nj)NpmA_gLe>fn-EToYC~7rNtDLO(HQs?5Cu7TllBg$6G8QP
+zItjfCY`x*F==$={g;@-K<rX(IxEMtpxj>{6aF^^}<X+-#>Guf~!#tjG-7jC3QkVoB
+z!#EMcG(+C>-im)Pqe&RlA43lTEl#birB!jy4msJmxclr87+k)AP{mpB-_Kwtk5I0&
+zJQW*OH?JmSTX2-mEuI}KTOU|MtOrDCfPmUs8l)D{mT%~jF{=HjP0Sg$NVS-F;rlWB
+zgt3}=AImfZwZ>3dc%@vOZTxfaUgXzO--%HdoQ1|t6$@o=E5FpezO=}dJHg#gmxZoo
+zoR=$TKT-%Z<q)&A8rZ~`A;?8c56sia4EBkh?-%Zj=5g8>Cvq@v7e5wRt*P%=s{@F)
+zLAcP|8S{Z~n*bD1sal+~`mPH}sIs1@w3xUh`!RdL*c)d=^`TiW{ri35LD<I}d!472
+zNd^SXB!%^*sBN;jE5FZ)1pm7irooe@4eaim`gXO8!+XQ#s?ZZ<bgbF>sJyp%%v_&w
+zuJ`lk4{~V@q1B;LpF&vkF9%-CSu8BA`{plGVt)L)yf*vIT*JL#;68q>!20}~m(ozd
+zw$r;e(wc-I5U5@*=1gUHr`#q~NaSN~q;@F#NLp-Pf=eKwthf3iQ#*jLwP7kEXZn+w
+z3QCsLHXUE_F=q<*={yM^l(KBK9$FGPL0`;iTwd0nm|YuHTu_erUcOwsK4rh~9ha6}
+z|4qH;!2K&-K^5zxo1b8Qj{|+CG=&uPt$OXmjtvH<e2=1H{=|jt`$3QDZg-|+UtM9D
+z7v@`ym`}7Jara^bC08dlte?xOTNBql_wD8sJd_(=UV@zk9qiUkp<aBRN#$K~No*3g
+zO=-tYn50GoF{%oY6|UIJH;7<mgGdFUTJHko=?k(|#i$MYhWEtGw?!MP@&0EcyeE;X
+z;Xi||))v}T+oz-FHZ26u8~qUL(@J5ihg02!DHv|A^pS$xKX^f{Iz067pDZ!os>q?1
+zs)?4;q^>J5FPKj;D^DV4s{X`J>#TFuImWr;X(1+#q`KxVk85ma1tHv#??v;#@MiZ`
+zLj!RfGpx2<d84!g?kog!S{%$j7)Qgb!-B(HNe|LN9Jys_QL?dX^v9r8M;E)jk2mYa
+z51^B*x?+ABM_n@KXw<(HjlM$;Xb!sNt<ijfUEz$Iv_MZRMaR?(SS}J+pTDl1`V+gd
+z@+EypWM7<@98yNZt|S(wVo)T+3ovphd20MFhssG^t_knOj0v9_h8#E4-;9z~PpzFM
+zVM1O#8{|Xd^?{Mp_a^F`3Q>vHNf|n`R<p0)9}``-HnM*uYbigbjBYF7K61ws)qnot
+zF7Lzz3e~6BM`kM@UZ1!UgUcGIo4W15t<xB4FpOTZt!z`f`1!|0flBmFJk8En%3F^1
+z4nHJRvEp<_Q*PIo2-`cB?$hCLI)qSLCzJuO)DPb#N9&-?WjLNrVRgmPjs7%hAY5M_
+z)tIrQGz|X46|6c@BR-W*tT{S#Z*iotSC<mdFQ#+}K4G4+)QxEcy4(SMy@jKv0#HjC
+zWyG_+of<3jHJALDfzx4AFRXd5zoYP)e1Zk*B&|G7kRU{$gZL?+m8I{%S4J3_suAUo
+zSKQ=1LDmG_H-JzM{q3<cPz!Y&!AusC8GFWut0u0jeNW}a5;8P~P-}Dfi`lvR%>6d!
+z;6~@y>pO*!5v1~~r$N#o249ZQivlQ5sZ$eY7Zw^v`qIfs`-~gs$;&<R5!t@<q4SFs
+zFCK%GXDs0@O+D2q<eW*|(MZ7Ufp-ecX<MUZhCC(c4y4J)TuDoS-lzS3Bkm-43_&s>
+zha_pdzMVZlzsTEL7v0x&ZT7`3<9jZsYU@U$-YJbCL<~QF@!ko#r}B<Snac)<Gp@|*
+zbJdyz%f-RBOKamj4vrhk^1Yu&ei$Zl9$B9`)cXU7qcdo9iQe03BE*aiPnC;Xkl5>;
+zM!U_R6$*!%EkKx;;8MtK0`Z>i%Ps5uXhCCS!zkTKFq1$<Eq#l-^4uzBej4*Lidm7b
+zZZq<yet!S`e9g}>F**{pBp;5}i_!#4TVLCWpC9k7rk?WcX}nat+z~^%SIvo@US}?U
+z#Lb$^9#wt1StAa5?rloI7)&=Asx)EH6peAe$U6i;imI<KfeiVjEj{LjkDmB8x$8EV
+z4~cu23mu-aq&K0j%~nS%`i>eLu8(MpjlmHXeH}4TAI4u*^byuq5fEOW?47jlgsf4h
+zitPO)mS8Mkh3*~v&9km;dcY?3tKvTT`grFAwbUwmRY?oK5z<W*;F@$TFtQX;CZDwk
+zx9R-kFrY9mW;F2#f>0^|;iy`t*%#{qGZ2B6Ep%%rk29nfTA8scl<&^$`f@V_u^14t
+zGBqKtF?2UyCv|;k8<&tuaz4S|_!{s))553?|55nzcg2-;h21{_E_Y5%tS*IERwz3*
+zO(_e*6vAd#m)S9h2#(C?;s3>K-O^{L<GuGEQ`TM>lC{nLLtv*co0uRI^Nvsm%&9Ll
+zrWz`RQO~OBrM{SO{kigPK_jYTI(I}}+i9~H=^!OQMC;t+z>Sz4$XxppcxvA(+;|$j
+z@jt2Mv(5`&+^TcM)5`m0gaYOC?w!bZV@cY3avwJ8FjK#Z7C)!d%T(I&bjCH1fV5^#
+zxkLIQd-^JT;!1owP5$<mH01X&P9v(qD(1nng%Ot*zPt}djoXLFfOSL~v_F0^)=*J<
+z5^YWGNxS-aVnbuikQ(7<Vh~ootn@mDdqln&Bxa)G^QXTN!$FZt(l!bP;S4sb-%x9B
+zW*!*6;QlMvE<G-^+QzQvO!Qv=c<PzsgReh-Uiyv-8{YBle%hJ76MPWiGjld_B}W&$
+zjl)@rstdB6t3Q@o*Q3(1qmn_E>R^Ch!xK|IeUNgInNra40-*43_*j3bB2K2tPW+zF
+zT6kS<nZCXU(-)hTHyOxlYahDEOP(gNc-`(l<Cbe08)er?M_#8P(Uoa_c~^T08ZSvj
+z0nFkV!_Pw1V(uH&iG}oAY<Qo)9^f0ZCUEgKU6?snvl+h`c~hgvF&7aSDc5km^8`Dc
+zZQr=bIgk)?r_cgPT>Q9O5n0!D0d%%6=ck&LPx;07EL;+3xt*+pbywBE1#BiRx}I1}
+z^=gcs4x=i2S#W*9Udl<Wv0$eZZs2*%v7C{#KM*U+3;7K`N~DIe9mJ4I=U5jo1H9#I
+ztp>@rYC`TDlN74)0A9BUd4xGDQ)$QB(uWuB#BxXRQ#qK&b2F9$x0z}Uk{!=1V}1;?
+zWJb6z^W89!OzOg3v3y9rm?QgwHzE$mkK84`+8OrYb}nK5)S0hzm-Pw73hohzlKH}w
+zQiLna&0vf3{vb#aHzQv`@9*^;d$#xUR#0w%*9xgb{@XK4e5!q7d9yvA_x3RVh>LZf
+zFSoZks~9%W%0eSi29~)$ZM8G{!*^93g$D1fUB}U9WOqqnL>lx*`n(0viwjrBK+Kl2
+zwPa1eNQL=vwzHM2)8UD|b1Vq-eMZlB6}*=~&o)XQ1gkngyUogb>8)F=s%amZ78s!O
+z#*#T;yV7xlykYb1(F)4#ACq)Ud!x>_Mc?&u?`6a_`Ozo$F$Si34gPItm)Nud&Q9+}
+zrNfIIEq%x_CkSk$-KyOQDtMr<VuV8JAm0b)F3RuEQ2fXr&QMHI502`e|AX*g^5OkS
+z@O;W9N3(_4v5?a=RS-~~TVhSDo*SsqU7G4x^KbkiC7Pdf>J$GW^&#(Jah6pBs&&aK
+z#;vJOmJjuk1O4E3HG=r|ys8}-H;@x-_k?&OB+XvgOBHn}?I<%tMv^)h`nRhK=ah_e
+zIx{;mcdTjos)1^~yWU@_X-R&)IEFW%qxhV5Q9HIY^j8iqq!16WGl`d>$vC_EujIAX
+z8b<0%6FxT*MxmrFh$Zs$1wsO7`><`^NIE<;LrT*AX8Mj9UUvzO>@`C^95><pL6o2!
+zC0h{}o#H+|%@dSZ4ySn)4fECtH+vw1A)^qaXGv3tP#mqFZy#;Qn;VFkSl%(>F2g(Y
+z(+-4Iq3~Jz`urgHf&F;TD^XKD-@#C5QAQhIj7s4UrjO8rqeS^WOTd-P!R_fxVXC55
+zXgg`qGUui_;u@;E!C6SJc7)21M9O+fqvmKeZd6<?rO(}f_^>^x|LjmJ`Ipv~&JY(I
+zc9K(#^O`&YregW)e~JxNab@G0gl&=j358%2D^Y(|eAd#oWc8Q}raK*HAl|pY*;Z<~
+zO&BhNO4b#)e>u)By+-Q(V6{Y<8^~W@t6AxaGn2XssZ=oLi3j*%DYuM>cjitGu@1x6
+z(a%N1C5;(kj%KFFVX6Mkbnr<akMJ)!X$<>l(i%iNKtw=YU5reA$JcyehhLgX`JYM`
+zUmDm$z3?f%K{|cab~)jhMEPC*`Ka7v(nds6(rd}4u(IONeRP2VF{KAF-(1XX>j6Pq
+zsIY8B%^acIxy7Xw=vdVZE}m4y`i@~A&*<iQLQSgEAX0)SCt+P6gOiR;qg~h^iks1~
+zVYce)kJ~%w<dFk<%?7a00>X?i8b1eL-xMrojHqZodiX#W@7$~HY@DcZ09VfTJmcuK
+z$u^O+QNy|q&HI;;a(_yw%b9>aAPuI$4RzIvJBZG`zCdJ$by91#f^G)-1z`^>)!Y3}
+z@w0=tAFTn6ryu2OXRR(zELCrNZx>stSH;tBP?NqWe3J1-@A#*me_eXCa%GF)Uj{_r
+zKu-bP4-kHep{cM`N-b$XZMkjjp0h`Qz|?jz20;;waG~_zQ@}f_vK`>75ohx!cwTt>
+zb=48v+DSzLe7;tQhb@ngLRx*<QHq<~N0gm8sod;z!1yvLiI?CZWTyj*&^7pX=T4%H
+zBmCR00%rUS@(|!4-_Bd?aX<gc4>=@Iz6ru;3sW66B=}){X&`^(N0yEB1p_f;iksn2
+zy<64Wg}E`B5mC)HOCR@j;ZZ4s5{2F^=<|D6i8+Y+=bvA6uHR?y72t8Xq}GH~Zn|Al
+zHe(1uqu$oJ%tE291g1n4nd8C2GsCi3Jg<nE#0Kix={4f)l_yPo5|A5x<t%HT#!g~D
+z-oa=U5x)L|v(hCdtAULY6?`oMyYN~`VIQE;V8YuB#Z4&OtC>-ulBGrXiqE~^Lbv0f
+zs>mJBpVn@A4#w=271HFU5ye@=^va`^p>;h;RIHa5@ENdQJTTh?5`^?#!P>;^Qg&p3
+z2+_5=27&;0G@GG`?)teMM9ky8pv?DH<jYaPE!Q@(M1uDUVA^gB%N~HjQ^D8L!r9QG
+zl2|iQr=eLyyq~!;R^jdO4V}aljYfo&DfCw|$c}N4s%UEtt1C)#3GL4()@iEdf1Fn#
+zX!5=a)k#oD6EVDjp?C<ObdILvO-eG-4PAuEj%!nTwX`<KJdva{z-Oiq$pPg<GXbI_
+z8_3qgbd#^qOEufrVb{K^BPI968$BGCWY^D=?=)C77!kKZ_9+20GDs+ZC-s<HM%JM`
+zeed96%>=NU$;m;4h89EE0u<ubIi*pjhWketQ>4jo5IX4R2>a?xcJQuFtrR{BP0s|=
+zUVd*}o;bw_!md*<>waY3c@s#~<U^bLtZbK-$1&mW+?VLUSa3K!^Y(D}TqYKWgfNW`
+zq+wkS&~H~mWWk&t`nz^$NK|QYK)HO6h~UT7b`CCFJ;E8I<sphp&W|Hys^AgCF|PkY
+zUv_EeH{96Dz{oc<S-Pmuu#1)k73i_E%Sx);O<^7YN8KePGq7uNG0F|twJOCKTPUgl
+zQ|<3Z<Q+W|NuGX}M`5y%IFUo1$t-@-?7J)9H5z7r$_@x}j7$izB(eNNZ)wP#+*wxV
+zhdi%++!#Pq7bFsS{pUUXsTsUC;C~ns$k00<j7IYAkUL1U+ZJGZ264;GXfMZ}-3}pK
+ziqdcP4Itb=*f4$FPJYQI+0a%0Yf_`3%e*;H9G^0P#_}j|?nS9IMyNoAM2R)%<G#&4
+z8cLAwO}Sm0(W|ZfJS1{(v3iJqxAV;<s(;EYn6QbYkjUEC|A2LOv1-opGC2uyV{jw2
+zubaqyUOo&foh;=Yh2#?9LeA#F_PNw8_0z_5bRU9<IQRH5{?|m8FD$)Hk|%Y#*6^>q
+zU!7d9ryJ}S*g=ycSq=VM-QnOVVeC(Jc5sQ*YAx*WAgN*Jj?fbgO+&u4ec2Axh$!NC
+z9Z3vBhD1%1NW;TEO#Rz6cg&F3S2G1xKu4AYKWM|;roIj`h{_7U;Sl&O0wsRT`|d2&
+zt)Lfl481o)f+t5w$=~mi0ODYk88YH|2O|ZG8^BK)n!bkSeQ_Wgvk|fy6j{vNn|9Bc
+zw;PL+oYTDB&pPAIHC<T_SN*a0;oom1Iy{K4n@fU0BfU?8vY$>KxlP9exZ|J4gDnmV
+z;|Qpz5{khU>~Y(f)8NePWy%s~q1~A9c}I->qe`10nXzBcuPmN1hzKMMBH<~PXL3wa
+zNpDc5-J`j;#vK|y*uVZ4eTMlt)=ivd^ot`sn5;W}H8|$i7#b;igClH3zLE!_xs_Z}
+zSRynCTY%9y-Fj~?g{IrkL0`J`>H{O)N$#{?Z6+|Q0losQU#r-BFp(i^PNU9bFml&;
+z17;1;Rt>Z31x7^BTn#QEq7|DK*iHvrMAMoAvQ$??h|3i(tLF~!6i^{i^WTqOqS_1I
+zSHqJB4?z?-HRO{349#G<B*+(z387F&b&UtJ)!spQpFh<fn`VKOWgUsdnHv4cDSn>h
+z;iFLdH>5Lo75(9(P6sI0<jb_V1Jnw7+S75D(BFu9cnbs?%mlpd7*-jzA245~&_r@6
+z3Mhl-r^)L#1;FrjO7E9fzE=%5AZ7KQ|I*NS3((bZGulNyDkorX>ylI0a`<Y@q2?>o
+z+QHHu1~+n)2KmxNX>}lZpcaV{uQv9~Us>rYBEH`Q(k-Ob-p?Oow)R@WwPy^`E*ST-
+zV^}%blN31|)fItuvNL|iA3l{bW*AHu)ItkuXGZIK-lRK#kUVl<>}+bFtT$&$-MGGb
+z-Sg9|+ukwlTG(LP>|L#nO{Lcnp!obC*7dpw=9lL393g_{c@UOGp1L2h;mWX|?4>a7
+zy^Jt`W{<gn&cGq!N!R6bNf9pKOn`w*NvY{S#Q!p()EmZL4j??AbO&U{abhZ>a=mj>
+zDBohnR-TQ_D8ump1wuwHMuaLt7-;!E@dRaT^%B6cJGat|c2j6eb}-U~Um@g9EW3;x
+z(Aopy5F`RFg$b*X<{X(X9JG=1wqUV_Qo{k;cyxwwom~XU#`8w=JySnM1P!^D+ui1D
+zOl@H?m1-1-*3r7`o4-ZKaGj-K#CV-|^a8!QR+k&e16F4*g(Uz`=N(M!Tf95-EW+A7
+zn7~2;hHYc`8ms+bL2E)HlSl-TV-7|JX~H6KBL8G%TGliRF#&lWF{`0;op*JmW-A-r
+z?;{f{thnl=epd(FDt@EjIo1CG#d)Q1Xgm>1)Pz)CUhSLdEAMujO?`1bxA-`>OSEKD
+zZcSdOna^h1uvgTXTRkP+2LjUWU8m1{`DekQ>;8gccOfS&$6EPT4w_{WG;w-Q&}Le}
+zLgb6p)py+!3|XsOYvtRVe;(#`-%o*GXI;L;ZS(B9?^JUSZN&1~+;Bd{`og4ASd(OK
+z_w<5Q?yAA%prPv>3_IXso!=%C9ERVWSG8saL%LCDG^$;kD&jQNYeU3FBi9nbYeYdN
+z##+YnQ-8S9LFW|v9-uq&g~9QdWoLbixnLvzl3;i7TwWTltv5IP-9M2-k6X|6Shr5R
+zc5>{VoMnY%vZ~uohj*L|TWzuo8>9J7WNv8hdL|!YRTFcmewm>?)UBR2^XHX)Wvz0=
+zb4hhekMqv8ajxX7kXV7=){Fi%o_SmGSvHTp(n#$bUV7*?5liWxwp@zwuc@2utnW@X
+zo-x%}Z!rp6I#J)1gsNhmUcae+ZZdDE`=-_H>{d#D(4zOtw&?&>(nmhk3^|vn7y`rr
+zyvoCFCtu@JiVf>abb8a%3KQBrRb@zE_U3?z5qc*U=!eeeO25<Y`l*Mm|92Q~gQ0~#
+zZ+FF<<S2UhuXA)S>}E`PyTP7|dDi1`n<nB)Eptj)R({VLul5h~?`#Ph%F~_@zmhhw
+z%xikI%%v4iq$=ii=jmHsSvOb@)5-02%*0u0sP%`0)`h(v<~45#>weZcQLbv4edRRL
+z?<nnjvGv!dn<ie2S=|#?qFAlCGvdGnkiZWV9ew^1`)WEjL?Fg>=dq&OU$|eIyHUsc
+zXgKk4rK4+}KK-YBOkhbQztpDNxA7&@b}_gf-$4G-XW#Ixy#D^kHR724z7aM06I{c2
+z#E-$032m2erdb9<p-Nsg-D(%M2+<87g}RcGLh#i043@(r7w&L>dr*f>%x#7Jvf<Tl
+zSPGS9_zp{8N}^bR?N`<6rsb0;wfCPIm>EQbrFsM(^?unr%pW})wqESnRh<7R2(fa%
+z(~?vowoI&gN(jo0<T8i498ZRrDAS_)4fbFe(~bD6BB=c??10g!fU!<Tuc&q)Me(!o
+znqf`4xm_)?N!|7}p(a<J4~CwMet4}%vamD`qinlhzS(KNF}<dJfop{^zp{_kc|V2|
+z5!RnE)D<0CX%FrsmYU)F%#uaWHi~sA>aeT<b~>-(F=?B2tENz2Um8NsW6x61xUa3s
+z4)k_RKsHf8<epx%Ay!%QUsp{~J2!NHT1v}t-8C)7)4Zf2=4tMdmNCyRsUF82C&dg(
+znMIlG!0sRx&CwQjuBB(+(^&CKO~Bm=CT_$pE;KPMv$s)pTGX(tGHdF$;y)?y?0C-m
+z!3WNmpFvLC8Nv5bm+p9-YYz84_puFRheD8YL!vg@F1d4#KzGw46ivR-F;&Bt>6pT#
+zfpE%W(AK``Zt@nPeXjaj*|{ZLX;#cklwL(GKI)ANrTM;kO59p_qRA;%{(zHAfldW+
+z{AAb<fAj>_(S2HixRJ1$NMAc8P$KP93n6UCYj|@%`qQI2-|>iwuWkzUIaui9V3?-!
+z+=o?&Bi{-*<zGFcx@PiO{z_i^&Yko6_Z?q?0N@EsJLAhP@*v(ALX;^=Xh92mwfnRJ
+zG6qB=xW%jz;c*wSkzIXqi>vOR=B5l#5k@O?Pv4_^acI^&aaxO~d3hTgx6sZXI%h<n
+zgB<^8(=ou3RBR=^_*?0@QAv^f{j=DTP}7prW(S0xTbwdFEw-d-sUH_{X{sb5yRL6w
+zmxDCw9mE}>g~PM}ChgL2p(*<90<}LI%sKaI=x9<JMrQoE>T9$9>4v%g^0shAY?W7D
+zdo+%&D6a<v@NH*bg<0K;LJS`%kiBMgh+FrR7}RBObqVf=yGakC=h2o8jmt@H-9N8v
+z=e@CSpF^Kpe1o2N1pRGALq*m5G+wj+VF82z;PBGznrozMv%R=k6F1}wrrPDUQ$$eK
+zXk4x9l`!<bPFTi)7FB02m0DB#nvp}Y?Mvr|53xE=Y(a^sOR*~gh^vW|g)dS`bkd|D
+z%0F+Jhb&xxjA#6F8GIyhIBvP+UZkMHcjCQMQrGmZjl>kIFLgoXJ2gUZ*v-h`{?p5&
+z&n60uwIX840T)w*FiXPNWfT7r56_&Mu!-ur?mgmr^ySs0Z2vn<P;Df8W%DLwgh5yN
+zeWruuoo{MiU%(x8_>~7%vN?SYUyPMOrhhWaV~g`cj2g)6eeTgySFRA)b!t@n?YhMY
+z=UAcWLuzsS+v$z+-nyy6XXm~JUe|*|1HvU+8@hUq1-U#i+JMfL%pDO?Q?XXr&c=b%
+zgv^qrfUt$J`tD}8p)9!@b0<@4VUin}J_*59h0!3Uw#Yl;f(CMWXHF?gg{5`9fTPu0
+zUvdo>WR8kciz{im(iUa8sNOKUdac!J>PF9vmARzKEm>!j#VFofMfMv5T6F(3E=zqQ
+z5vVVAEEkuhDu!G+*xnqlDOdk}wd0H2jga83Xp&@vJ)6DfS+f!VBEeq+tS4+&qFi@#
+zQi_}!4t#{s48@Shr;`vvDIbT3T&G`az_ApzV^di6t-j;qotwl)hKjKiE&MNs*^W`+
+zzQ{Wn_UdubcNx$Z;FFbWkJVhGqvEPBOx~!Qi8awc#vg@j%0iRV{$EnWFF0xYBR8t6
+zZRwkNg^|wKGjU1~6BKS|N@dqy)bf_5FlX??gnDH8WLY&t&&QtG!tpd~fz<qw-NY??
+z>C5-t)b<oL*YF;MPo$2Aq&Rs1Ps%VosSYQDJBwY?veS)sn63=S_FThM`(3a5x>|ho
+z>ZP%g#i?C}#Lo%hEBWPb?&H5ds+%%V3ENWtABf>`V*858ZlVnx4fP$v^OK(@no93x
+z_DLi0Ueu7tJuHvu!_LM$m7JmBpa8=B+hl5WTnaGCr;~MNw0SMGCGD}8_iu27l-Bc(
+zK5;fig&2_@^;J@}E7`ICo|7>9UZ~`R>kW(K7#2@l^Oe#ix(yF{3)X%HtaK4&MsDVI
+z#g@qDhK<y;JrxY6qEc%lYz{)|lzoIQmc+f<=TE6y=`_wkQ$9U6HmUS?xIk58k7kpI
+zVWw!8P$5UcQrmP)Pj@m0fm6zkFvob|j9df3)?AEOG{_2^EBpHMaaTu@X0fs#?>%(G
+znaf`da#BGae7@z^Svvy>Yh&->&`?@HiZyr7HQXVctl>RALcu=fTSV}>Hz{hMtMSYO
+ze$Zod52D9=53h;286{c29Uzd1E#%u8e&;>Oo6Hy;3P!B3Fk!QOi}$oyCz_HVmxBpn
+z0-i16yi>>ea(7uGBgo2xo99yz!_2T^L!l&yGGea?^j8zp_9tmJ1!muBU-~f8k4c>6
+zeVAxU2=2<5RX0t$OkdJ7rw;O*k3a_S(;WL`*z22;L`l36=d?{o_3SkL<eQeI4f_ah
+z)Go6An!HL#x^EU@M2LYjYLXzKX{wr*4ChCMM_8Usmfffh81<a1LZ17!sb~(QGS#X{
+z*V^*Wd7PVbCy{+jBOT=cm_1)EnOZ_%O&Q85grE`gFn#>QCRCi~ADq+Wtm%QF{KjkF
+zICCY{gxj+PZNXh1tU^uo_Z1f?!|5`^yJFNQ;HepS53{;I$>Yqzj<UFgS?YDo_b(6Z
+zt_XdxFW9TTYMnJZ^G20KyvZG+@3d4NE^ixN+HT$F1T^z}?ndtqK#x(Pq|S~QY?}3O
+z3((s_<q(3*EK{}x&MnwEQ-&7r>g&S^Gh?+2F21kLkXQWeivosNdk80_QE?uJQ?0K)
+z8z`@e8QL_2`t}m{9!E^^8v~U#$-_XgtTYbM6reg%s3T8+W96H35;$_%>x*s_{`kD0
+zlS0kjmw1lO|B{<7Z|mECKeAQHjQ8Lj9Btmtx8>cncaQ@GPZUmEm5+-OHC8{TOt7am
+zLL#v!fS^cu%5L*h!+p|fH8fMOwft<#SBoe#1L+BliR_^1ifM=%TFAPb@{L}*LSc_&
+z$gGs9`VCG0PO#k2Z`Kf;*oDrA$r#~0ihl2NVEB{--e~dG?2L{yK<$vtsKDaoyqFaq
+zZ_BT$ju<PePd4Yy<sXms`Z>)^>@IT)wbZzJdF8!bTCAHQQk2yFWOl})Z(sG0+8JXL
+zZ5Z1eHkuEf&e*dg*s>r-19=pZpI}0vz0?rvrOOqvn-tw|X#zw=+SO6niG4q3>*r?Q
+z#;;Bft~#vEi{2!4Pe%rK1v+i$PIjEW<oly|sXwcllRG4yY6z$E2f9!ZjA7cP+=124
+zuiP5;Ex*y9xHV-JHFBqHM7Q<aw|B?F#;*EK9INTy54t$8C1C0jAUg?<;fUB~WsD32
+z_tXVs4ahg^7do=;ceM|_<=)J63%^r%yG9y;1~>!&)avtR@R49+i}AK}J@NZ^*7%-d
+z{_wk+?r+{d`Tk-3Cc(76w%IGMc2)@9e_!^zQ_PJlc<3kQcsh>t#5mNdq#-Ol+kfQa
+zzr{Lin<wcNEDN9L#hR7fmxr(VkK|71kBnd^25%cJTULtGcbX_S#FW;p2VU#})xyve
+z!V1r~5=0>PH8*96e7D%JFS@~MovglA2bs=TCpjt1W$LC7++2b<#87P2a65<($#AOL
+zmpwqXiuSS(ChYdS6Ywuv`-UrBcA4Yf7ix~q-Mv=uX-#syg>pOFJ#6`kANA^-N7$!l
+zt$C6geB4w~vY4uxr@vn>DF_Iozr{}6U?#Uo9iUIVU?z3BHCA+jMSXF8b!Hzei1ob;
+zyPPEsj(){aRZAx$jqXNcUsq|Go-<`pOWSl%3x8+sV_`tYus&iCyIAA<6m2|y#JIzl
+z!T(bF@DIWlTgrR>Ysi@jRlqtxpwGwO%w-CL!`7_Nbzlppf3kW82gRGaY(k$cd#|m2
+zlffbuJB*GAJ^Kx$6!j}Es2GMp3_c~z%O8?#H#`n2>`^-C(sZRa%CT#$gDWhKP{wH@
+z^L)dXdp9@_y@yxG%kxVSx%SG+SeIqikT@M-!WpTySoirYnH2Fn;0_#dvIQvWl<?p4
+zCwmEt3ncGPzDg`=s|F5D2ele({!N&p=K=_TlB!?bD1_+9v&nGB)BDpt0ZVBY;D_E^
+zO_vn9ll|>WcBpSGL9_EYzssMG4$gQ_k1Xd$On7g7&>Rr<`dDyxc#ZBeXj{7^s{V%9
+z>_)uh;?B;W6_z=x1{Xe`mLKg*Wu2e6kMjEltku1-tY&@MJL=QD^@TL=p4rK9tUM4E
+zTqEqkElyUs!LvKe<gdcxX3Q&49h|`mR7nK>sYV<b2}b-_#Dsk;_c~WCxw&JAt%a_;
+zr)KBEV#-z_Z-N1o4B@hY^Xx!~;?-@!f-P8A-FE<X<m{9g5&qqWcRMbs6Bn_s!_vIc
+z8+CA6)wik-J%{{}JK=V46bk>X6cNzv>6>}Knnm<me&jyhvuxXS-1LC(A7Ch0;+^oF
+zsMNR29*7)bHiZqGU$i+_Y(4S$>_X|th`&SB<!7(gMtF^@;F))>`c5#yutQ_)H^wWZ
+z@E<qafA(}ww6E0UCdEjOmI~*+$*-;3lGHE53qdURV8WJlB67t?04%}5&x{#Bj`Nur
+z{aWI)@X8C>g@qhp8k&7m4iv^XFmgY!^$YZ0wBEn^MruKa-td0m&K1sct1g;6uE$un
+zgI$r0jJa(+`SXAokD(;yad@{d2)Q3O&K&A)vr4@uo;LExie^Mm7nJ*2<_vV;%uBqG
+zJ`HO&_1%ouQ@7Wahd43o)0D;Rw5P+N6JC4%#fAEE{Yz5sO;>I)TY0*r;!AS(1Z@dx
+zC4bd|u?WXg{NOxXLJn#FY<lCsfm!y_cI{Ag{%I!Ql^#Ctv^?c$t-X{a?3Xli$Smm(
+z!Y&ELspALnrN*Z1qxHt1mB>#|Ehs0$!PwiIN7lmJa)WV*x3m9WY3Cje<-Y#^BveQg
+z5=|>5yBNMvBr{eeSsi4rT9Ggo5ppU@W9WdQ5|UyeBek$vl2gqznQ_Q55|(lrP2<#z
+zq6QOMwEDgu>-zov|6RZR$GY~luf4aKXP)Q&-1qx_zhBRnFCShG!@@S0_{XaA5BY;J
+zZ6OxF_8kpryd3?WG!tm0!uo0H<6A$RT(Ll<HGFV_->hdI{~Mcc`+5bvRjR`<n#n3^
+zyTkZ$C2ZW!a>7{t&x!fb1^jpab3yW*d&``sgLdah*HG3f$uo;{H7~b?)V$<*mU2cC
+z0^SeUk8VypUm(v2<|;oo-z0uJ^M(5L&FyGI&)Wo5Cv+jn*;DvLJuEkN?IZcsHui=l
+z2Qx^{$Awg!ptac;hj#^WhdKK-rx(x{N0=#)T>>6e1ROd)`um3SmZ9bD<<gJGj`zLz
+z7=bJZXQbj}fyLjDD!!dfOt&5FimMD;b2n!}(y>K%+5NcXM*L!$BkL8AX%gKRl?%fs
+z7il*q?Tc+zAgwU1n3)NG`QtzRhbR7O3X<2p`>mplH5xQ{_KVf`QP;0&f;$sLD#?>C
+zE5$q>QlleH_&KEajB|6@=eL2M&M{J*d}a3UFh;@#lQA$rV)YEZLItPZWkwuWD(+b2
+zi|qm)yp!P{pKvdkQq@7-IqfCaR_Z=y;KY0s=jvNSj_iC9-L71|eE>g>;6zB(?dbRK
+zzRkQnJ{9*yT6$s6XlCVwS<$(#8Mj2FpbV0XaTLw0^LRmbkl?7PsO!u7S@-};?EPO<
+zyyhzuu8+8)tr(>*oT>4ydwFKHz+Z#OYkSEm%(|AqmV<|KJ~j1Qg0@NQo#GdFCLjGg
+z(HC1cJ~s7z+TJ*=;_t6k6LC)p)4o_2W;}^5%&7SOoz`4DllA>%VOYOk*~=}f`6p6b
+zwyDuPD}6p@pN)C>N7|XmKP<$v&BtFHc7FMFb?@;&hEJ^1Bq#HIRpBR-#M!?CC&Zm+
+zGY-G&3UF{*P%-8qYI)b?x~hByTuR~6vhe2UcU{M<W~FiO`)5LjaEgzFLFcK>cI@fh
+z{Yu*9>_FHtoRMaY6cMY3CpNpMe6QDFP~_dVv$rIyKM{|~-XE$J5Q|TCqWAaA*53X8
+zwLUy#UO?Heqt)L6-<6v;EBev4xP5;W8uDo<`h_=xwpi+U-1vy!k{{3WEGA0g-*=Sl
+zZkA09QeUWsen)tu{76g-ZSOyWqPmy1tGm)G98R=ZSihe))3brTG1{DWlK;_jHh;Bu
+z=Kpvuu{xG)@!_UwNR?eiv+|Vxma`9aOl9py8r*dL{zswy<?YqoCk~VamZqJpx)R18
+zu0CFoeA~bvXM%Fkelv=PcLF2r%%?xX_+K-c*JuW83VFw=H7q}#Z}IoDg7;lh{-*V`
+zie{a&)n*~jXX;*FHBU%86sTqDEwDQN>T7FgNYyHS^X1k2z?Ad;WgPLR(c{CemM<^c
+zq!{ttjh=bOI&BPYt2|IDWoEv=m-u<Jrl7RlWozq;zlO@j?_6j(5c0~^viZeofqP1C
+zNwv--bM))DM@ntH>;6zjhl4Ek1M!~eK_6$|q#Z)IV=fh*ws6{kDpW*xSYl{Xjg3}e
+zxgw0Dzr+-h=mSmxlUZf!zju^s2d*}Ao0*){sk-n_ZT|6-;w`3>@n=q@pAJu?Uien>
+zmG}J&oAbSm{Ql)W`C4#7fD$pG|Mu;D;T8o$n)iDhwm|3Hq<qMGs6{uYlrqj<__c<x
+z1BQJsX?|Zl6}V|NFDQ;P@eld^r&!i+Wmd(thBJd52S0^9oeevilxS5{8{t!{5z<sb
+ze*br3pjl_H)d{0#?lpJLyeYDnjLM!pIKHD^C6w9FV63l@PD^0c1{Pgk6>UFr?{h!6
+zJzKq!EyPmy5J_6~`%&*DB4eGRp#Q!qUY3~s^YpXn_+M;4Kh*WswD1nG5CxibhZ#9<
+z3$sm{urVs?K2f3=XGr#__^eSep;0kk%}u>Ukf;9{J|iN`eljf*90Rm5C*rQJz(JUR
+zh>~IG6%x&P(H3g=c-N!@a~Se(EG=)?PGNfSET#2e|AlV@JK{Qi<J1>ysn2{OxO1uv
+zSEV-kYY2Pa0ax!O)Ds2W7s_R!k;XQ-kLTtI%@e)e(%)Na{Mw;^u8lppN^2yO;Vzj!
+z5U`Q))>v-k1;3Jrf?E;o*B0aCkZn1KiGUsk73%6Ln;-*QnBOPWZ)jLXgqy(Ti1-BI
+z**Vc3ZD0_b)b>`mSTdq-v<WM%upZrNkJu^cGi?_cBJAI%TWy1gIn(;{G8+=(%*N+{
+zVI98sd6o9do9!ziejmOp$zMQItw}&Rf+JRD+CyB$p{Ye&A#qP$e2yC_G}m!k=R`eU
+z4Y|OPJi<cRIj(~wz78Xs<(M<PX}U|ddMCt?Ug1$Bp<>}TgF&C>!?lqb(w|m+sdL`i
+zzAu15e?%M?_QyX|b*_~PZL+H_fdRlh3h>6C_v*pDK?oA<0usS?fQ&t+%EKPIlo1T6
+z@Nyj=DIdaKb`%-1^V_6Gi?bb1acgstPv1;cboJ-n#>PE%ZJ-bL4U2t+WQM(H27Wyy
+z-t2zklNM=j+qK^bLRS*4={b+RRUn-hdTx;1E=m@w&Mw`yh~_nYtIgrEu?!bkb+SrZ
+zb+K6oEbny{%FPNYb<W#*<X=gD4bP9lh3JICXdOMi9uT~)E83LyXfJshbg;dA=f9+T
+z?~^%soi>SgKK6x?qUOBGbPFe=O?wAMn<9uwY5@wQ_NgC}uuZl<pfzn6S__}yaz&bq
+z+X;&Fr=^xekh7u<y=+-v6IPi<_+fJHiTV(Ft4t&Ddtts?f*w7wDm9Vqk<<tKH@2kd
+zm@wK5wor#I%U(guGDPe&g1cDk%Xd})G~i?sqLu>%HLw10N?@5OL0D9y%DW}J%g<za
+zn{E;Mb&dZSB?4C`wrfoUBv2t-SfD)lBJgiLi(uOZaZUnzgRt+4_K9$K8f;>A89#yh
+z48aO=XmCwHaBk{#+Ve?=1l9xb7GKcl%n*Lu`(X5{Z7Y(5nZp*d>lm13V+Hzg6v_h$
+zCq+M<rZ;=7*v#v30TEgK4;>=5yCdwB)+3uGC$jSlHxYn=<yI?TX;==Kc&i|^FFz6)
+zbqu0d`#yftgZrcJJ!^B%dM0c_UAorREdfFM;;ygsW@uQ>yr|q~fo49&KSGH@>1=;B
+zu@lZ$kuaS8m$sWqI?!JPSZNP#x19*3Ab*E}GI|cgl-*2N$ijp<k0DZGSchJK{~Z1U
+zwAkns;*>(Y<ZPYg-C(yuP#sFPH$%Xo4eqy(BA_BzMeCd@9)e8Rg#nrQ@r5a`RnCih
+z=V3fM)6c*Q&3xkil@WGT84t(I)Uh4Ck2T^PLWRVl77p3e@t4AG1-qdFuZ!MP`SG3t
+zVlvn^!(b(`X@luMd;?@W$kySE9<}?8^rqJ85M1ZQe&Iw!_%f^|L8l(uNS?(hmAu@J
+za3tT!^9M$<Ox6*P*HMK>Jbv+I;7^|<n05%_BB1Yg4crMiVyW5!vsdbMM912og5loD
+z%0^tAx+p6iF$2xFf}7_01G;OyxV0fXaT@HJg%6Jmu8Wx7wfkh6j5nhg6pM*2D%SHX
+zib{Fs-^y-pCn&0y?BW!dAicysh{(-zIS>dgR$i69Ez&o)RM`rM)`OijN!Rv)l_P-B
+z3h~zXbbyUqA|)IqEFc+rQ-rc3E?9hDA{m-2rF2a06($kpCD+#R&60z4d@Njbkk&T(
+z*J0M!`S&;7zvPK9Y(Lhm3oDEW=8-m7F>~CCH^TO#%*8;l9JIwH)|=kdWIcOOL+b(l
+z5=pLbA(HI%s7s}-hj-wvh7*7=q$fPZCOm;XzP}|ZR)m!3Tru-$SG>-C+or){2XkxN
+zG%{$5%5`{qqEt5Jt0AJe93FQSEEWj0_)yz2$s0rhQ@0BKR4#NB%fVu9&TBg{CEY8o
+zA{@DXj5X5veCM!S_$qto8Py=09Ny7VB|=ozFw{S(FG`3&Z?~>BbC|={Kh_j-R{EIu
+zO*$pLX*BN;Mah}Ai~|zYt|M?XFt!Lmv5==3L!aL?vXnQ-LWF85Xq8d8=9$B_On6tN
+zE{_cimSDj_D$8>m!u<*d5sL~8r1AP#*dk6#gM)>eHp4rHHFOH<cibxLmi4FYTc}a*
+zTaQhlcz^14)(Oxfp5jG<YCY-xNuP?oiS3Fuy>0pPvr-oe@uS7k?h@ItO4Kbl+n2)G
+zX^p$}XRI7Ar_;vi`_h>+r|-ifVm9*Tpg(LD>lkYAgjzzElxu^T!xi~-TGLuPduPvI
+zZ16d7+B#j0XTN1>cJ<c5tFm9k8F{%K(}QU=&Zynafr*ofmn$`{DbQ5fCW@BX6*@}X
+zp|z+G_9rLLODKxi*shD{38OXAou~FEKA{BEym|ESf20y$C1q}%IEiq_ZSC>kSC2Uu
+znY<oj`Gk)=Tl^e58AKFGoZqfXP&&DHu4~@1-lx<ncvk0F_sWcSzyXe?)qhuR*wM9f
+zj|_NFHVKuYNCH+zi=-J>q8==C1J;EYTxHxA<8fA`{qx{143cuj?%dnL+wdMD>?TPX
+zOL>d$?JF#{*`3_<g6=BUf)xt>V6V`lDH)@D;prWmd8jBvIv&2xY{&DTSd^Y;V;w<Z
+z8kE%XYBp%F&rOj;xI|vA!dnS)&o9&SVQaiKO2%^ryX)&YTQr=U>UQ?4PTfw?&mb&Q
+zLZqEEwspXh2v&!n9Um7*LD-V=<x+SkT8W~Qz?x6(9N(Fmyk#z0gRS0_6t@oXdkxYJ
+zQdca@(mADvdi*yzh?4kawN=JY_Z>|p;)u9kPh~`P1~Ar<=!+y_WGqTG%;$o&SWZY_
+z<3?+he-TbcBBY<kwTF>B6Pp7C@f_Kr|B7Xsqk|_L*XRr;SFB86gEY`r-KIe>o~lO+
+zb`@?Gs7ZR;R|KX-!lS4E?m^xYo{m)xvfHE#%C!Hd#`j!_zgGETF-*06)?zLiEPz;A
+zj|p+HQ}UirYX}ZbY83ML#cdAOiBSp|Vxdnj=aMK%Rd7S2?T~n2!=p$nu*Y4XXpI^C
+zU`-r#-*!m{QEN-PUKkiCSrNut1dCCVMT{IjgTcmY=7NoODxZhfM35MT86#tz`pQ<Z
+z?<SUQ6X>1>0+Mo#DOX6>wT^DtH=nLVt$Fl;-qZtb6rah>OI6DHOX|S~(}M8Ju&Ztl
+zki*fg!6W(V3#^V})I_hG&4TB*Z~tWyeP<ZgkN|DvI^u37n-mTAEz>fhd&y~PDIvOE
+zA`0yG@vGL*!t@S-p)Gv&%LW;@$af#Ssa-p>K{(YgQ!YPh?+F6V+_5ve)GEeJUHZDs
+z><stv=Z1yZsq<G`<Np>b(9AInXsP;wJkb^~5fWIqMZy=70#9nuVV|z^5D8(GbZ-Zl
+zz(YT)v2wJa)(9?1#BYOP;p2>Hv`A4~r=QEjW`Tv1_0a;g;=!KSpeN0)-R}8W6Bnxy
+zKVP`YCh;*vnWBss{e1j0WgRU3IAHAxJLt|bz)jYs(^lb>_DD^Bkw!RxiHBI73M=yY
+zqhc;gzqK^$XuCnAf?dmQ7BtggU29+D<?CBRQj<?Th6eU#%t6Nfp2+P$M^#AL>FFiT
+zqa_qe|1YMb(8FzUeR)-}t!J!3_Utr}-prtR5LqZQwwhG|a>-ExWFpn!jlFPuw&u3>
+zeZ(Q!HHj2HaW6g@PSQ77$N1{~EBDPSsmDM;hx8e`BX0&Fz35FhVEY#iN1+Jz<jvD0
+z<K4Zdr0ccIjTlA-CDjh!TXEkxYVsD7QR4oPB*E^JbI<V%PCSefqZAN#G;NTjUl-xe
+ztu>{_xhPT3)ErKyu}6Jj==?WcF}P`SK)AD4(y99;ywNCI!b3{n0W9DFrY)j$33?#V
+zj8fnXh8K>@9Zq6Dd`ft7|G)>F+$OeLk9$<DVmyr?X_9urHXxiR`lvdGFj*0C0`d7U
+z@f-Ri%LHF%1(bjNV%#cF6?tC!5b#||2bf|hFW25vs4H9eaI17(=oLc3zE5U~;Oa6m
+z86;ekF2{YumyZ%up@5L-Tg?I680*75OoS7#>fDmVMRqO#gRSO(P2qETTo?2}s(Sf+
+z&PL#Iz$`N^s=<EST(BGTAIEJiz$3*l&*thAwR9dP8AKmzQ60$lI^_zVPj*<g$8DxA
+zz<h9rxEUuXF~CoTh{9l<oLT(Su0lR62O8S|x6+k`1wAisJvhSer|o`0!YTi?^cL%1
+zsKFi~xNdVDpQ;pY{)_f_1WY%>8s6vQ9Azx&g-34)Z5|LI#4Vv@1tgE7!x1z{Xo4pw
+z@>#vTjW%_$Ked-8C1yKGBwva7NRH~_Swr|Sx}@W#RDyxQ9#(gB@Lx*QZINt!2%TA0
+zQtkL1oDlgedBpVLZKmu3C9!J_oZ=n>WEuDYfssiT=dgIK^6WS$jp)4o3;TzKv}g$W
+z6p8Ws5TZ;vj12<?F-(G)P+Z@7k{eGpF$@LMtF2m3-i-H))E~2#HlD$GhFf?Z;Y~d>
+zv=x#Nvb`C#dwQGD?q~etg<;bYw{I>cp~dLG6);hVveAg-RK^1MfLjl98zkFM<h&21
+zGlB2Gqc%o?ucw+|cEGX9gz1eb!bbrNE&<U4ol~kjVH!=?{NfYY;0nHXlB%YrmJ#fd
+z%>{)2-R2&S*X*fb&R7Rda;&)Yq~a&H4;a!1VE%Yvo=b^v3Y|{(>hAMn+QlSBYJ$>o
+z2!ER7kvbpXt_<1|P!^uRFZn#SNlAf7u&^Hv<p4Rg_I^QhVx+z;AB`JYR>CVv6L<58
+z^MPX@OZ!0gi{?8kuDa(a+FzLG=&+EH)20DGBD%UV#?f|M5^MX_L3WeBe~UP_t&&~m
+z^#c&xI9y3|8LU3ddrlBpbF-ck5`qM`x9J#;4pMYt0-;*ZL;QRxbzH6OR<0&r(4U6$
+z%|9urqzd-?wp`m!!!Rztwuu4Vh1qZg`vn7oD_Olr;va)+5h4QNFJ8EXs^A9PftceZ
+z&m4X+reW*6%edv2XnWfhFB@Eq)eIbAId{QI#F(@!5<ONQJ!3H`x)29RWqTbT56{z=
+z+fi<?hZkb&4_=jSb(N!6ct#ZS+i82xBO{WlN_Z;y{7-a6Jiy#mDwR`HIp#q0hVD(t
+zSTw^#4dZ(Pn{MAiHkD8Sr+OgfsG0{c-m=W)P$KRlO0tWo-mSV9*l~|JoG}pccP`Sz
+z6d0P7vk?Su9%CtH0S|b;KoQB8XCO`GY9a<<VWCd#8OIQHkyLi)I(9BL@|Nu%jZAcn
+zb$%tPV3$v7vKFkiyU%hj2U#D(y$ixccz(8s#fHB*!WCyn+VFfg1!`&}DB~@9Tfif)
+zI$&e0%6*NIXU!b*;2<A?i&j8Uueh>@7fo~9%+UQ(dj%zMtUoR|WncIS)YLrY@S7Dx
+zKTV(jx`sTpbpo7_$`{46FhCcDTsXc@X_s-%@a^3$^AS&aH31|T;VZsA2bDY*YSOn)
+zCb8N(#L?_*bLkFja|u2YK`pC={}mY;%)D-ohwOyta@;)#B*H?nDav6)-@JQ{?BN{l
+z$sa;<>(goC#>IGCi0swd_WX%myNwY|)JIa$<zNetf^S+sdV<Jv398V0jzLD*q=gDa
+z9TPt@HVd6RDv(4kAV?jZy)t*OnS7lM6B_PxRzqbtYK$7AQTP7q$>q|MkIx7>_R8=N
+zS%V6c<Kk3>oB_^=tGEc{O)zjyvKsL*Iimq*YxInDS}T(!oLv2^hF=3va)iaIom;Fd
+zdU_%pDyKLvqKtD!*MwR{IGLR-sQui%TO0<K4Po|b(M8Y--EEw!IzIT9qa>gx5UE)Q
+zpClemJA|xMA&bP}F5gMi*C{E!VESD+^Az0X0r-W{e3v~7p75B~j|m((`Xk^Q9uC7y
+zo2|K|!M1hIQ+jzx;lqY84L+07GSMQf>nqJlp6{jvtY$}JZ+F0XJezY^DMF%vrEhP0
+zvIJf8Vt9Jv;H`&Xgi;W$8_oQPjkO<udp$n+_w*|jv$34n8=&$@+zp~fe;A2&pl+0m
+z5oCaz@DyG&F{jO;tmGaxPszljvIHgm@&V>>Ul@%98W3F#m0AZ2Hj9yMLXK3cTyS4x
+za--RG<`_YJzLfYYm_i9`3+(uJ;tZrImH#O|lez-qI&?Ms*|_WJ@4}lNJ-h@@3o5FH
+z7O`h|J!a-kWPtp`ugsCn2j3jb*_7(CKU7@YS(|qUBG~jUNC|zbs9K+cgYP0=wzcP(
+zedpve3D3ewa(IF9by`YuQz->t`dB>(Mo=pOX;ms;4?SX^49@O1#L4w|Sgr?R4Ki>z
+zLm<(?J&)?QGfqj~4StwThsU|~b<X|_qmtq7pCkwI5%F>DjHM%FN_-!A(?Y<12px~P
+z0MiH_ZBq~+ssjRDp)WGt{#fB#lDA&Y3WUcWm3d3(CK?squg6jl7s5Le0wnV1Bp+aI
+z56L=11fZ+(o={Y{*Tgu)l&lsZ(!?~QMl$0sCy-4&#OSZps1ZtJ7Lo%;+MD{K3ojaG
+zigtj#18Y~5=sDa~lO5Ffs`B|JM500-QpKBOAxfB}yCqMsxm%PsAH0lh;#1Qlz~@JT
+zZ7-sXP$U@3pUve9+?Io|M0n8AZn2QpBbql!)iED<d({zkM2c?6M!s7ZqoK6~s^;rl
+z{mOib;HGM)duj;}O~0)Rr{O>GPk%>Er|O(Kg@FiSUnEdwr?_XjkhSs)D;d3<vf?R`
+zS=m*XT;KLD!8-Q;0_$Dzx&C=pMwz8Z|9r0L6Sg6sFb-2<(XbwhLM!|$n=tBC6T(rk
+z-tIR<%hBmj1oSd=hJ}DMCbunnhdcBQ=Z?!x3|A$?981PDF)87`y-y~drV^NJd3wM@
+zc5!IK2Td&II)-PRhnGw13LoAgEH11uJKcyYI#H<?9AttD<m`_-nO%50p+lVy!y}8L
+zTyeEL58;xHQ}~sEiaVtR(X|Q(rIXk&VmyJS$(u*_$NI33N>zqUP>ve#Sa}O?y}f5c
+zo0(TyWSkOO5p5U5gr=mP`2E(x3EaO;GU)8E7xZ3H9bYX%IfIF_uref!@#k|#E#8?&
+z!|o|wiXBu$tqBb<^}ar7N3x{P2kd#@E(-||Z1?i2a3Ss&5E(h3=-hN0dw`HxPn=pV
+z9zyxf%wYn2MzQFRVX;jxS_TA-=G88#M@S58(eTLs_%T?0pq9odVacDm!ZX^SYG7b=
+zxeqP^3#-sC5`#*lpSq(c8Wo~_I8YYiLflKO)|_v@?)CT){(bRPWVwO)MDG$9galX9
+zi%(4E0)U4+xdqoquAZpQ(KyF^0D8v&lvG7L-64|0M?G&ey-=d!e+B!=RW#2fLoaeu
+zgL6fA2nsC)H<cg7vul=$IWyQbQr=Bel?DXeTnX$VWL)6?g|Wi;`=SyG-n8JPg6W7*
+zC+A2KS5{lAR4Hb6p60&6pofRq7wij>RX)vWtj_s}XTt=<yu(ah?I@zC`vQz5JalQ?
+zF%~>p1a+p*2Q#>lzQI1Fpc=iotcOpAxm6UtfK^iD+DB&}Y2v?Fr9g;Mn)8DqYBJZM
+z`?;i2tQZAWkFQwWsY2Je=%3gpn3U7uT@5?arWl0@OqO8aFQ7HU6^%dQ-V~R>{(XqZ
+z9<tDHwzeaM5fX>M5xN6iNXwg~gB%(({5YjfG_V>LidnKy=xI2muu@sW5Tr53cg57a
+zif2zRT#33|m0~^|uTpG~4O5pF_e;^od#PTE6Av3S9(_M$f(7nn=w%)fh|_vlJ1@5i
+zwk^Db!_p7e+c)m|5gZC@0M&8~;l|UPHqgjkFovLYy+XrIj}WPQA?-qy7=y7}b@N|D
+znb8i?V@#*0oA;x8*hNUc`;->gd+28fZbc$9r4I4*&%5SJvYNN!T??hl5=gSBvcBOP
+z>G$x(f+1CVwpX(s(j|+eT$XKRvYkDPLhMLzGeS$p!H>xoDrpA-r%f!jl9kS>q1)<g
+zm{1&72DwLL0@^CL=@p}M3TB`y0EvLd#Jh7{2=SSZ;vD$6HYGM5zsr_x&GG%Z5l@hE
+zLWVDvrXSbwZm18Mk8gMe=1z$RpKlaVJsTYC3qGOs^vTEZ@$5a~T0tH%-rZ7<&rmu+
+zOG?A@b7{8=);H%tioA%z40bHt`J%p??gyj-AKBLPD-UTc#CTDy>gWe+l0PsfanQ?Y
+z{IyVrroj|cwtwEaBWPo#EzZ?g;m;$>B^qH)DR{{R1-M52N`!x&mE61plI?4~7@eT#
+zI3*L<u>3Me<z6<BSC}NLB=@z>*yA{R-T-zFWtDgrf*K~dKZfAYw3|vGMPjTh8a_<a
+zJ381k)qVyDGr@m=91~%VE35f$Iy0hsyKnS9B<~XeTCVnriMIEs7tZv164U)JvkN11
+zD#}V~wV8{eQYixY-7d;j*Jy*6WtFT(6R>&kY|r0DwC#Z>i-(Ix3*?!8bnw}>wSOF=
+zqU1iw%?k)Rg%XIYA+huOxQ5|hLw4P7l+M%%;<Y&-$mi;mga?L+76<xW0Q%>hg(){N
+z|Bs*Kp2-@pYw>j3Y<4cDFm-?|S2&*$Xa2M|jVzED+F(Xkr{a;I(=99(WW}JrOQ$KJ
+znQKLvWT;~d?s<-73u9#jlxBnx3l%}+gXF?Hz1@$vK@|Xx)_2?bLk5OA)e{H-_Y*P+
+zu~$R9OFjcD!~Q(i{j6zR$FjV<%#SbXybsMUoSyyb_bTu}^w2P_Ku_)eBE~zK81;Y<
+zUWZ9&LI?%s17@hgIB+|S5vMBXgvl;8bH>z+_Y7Se+BNndXuKgvPmQ}kw2EOygKM#e
+zNcv$NB)|jL=YzdO3TiealyH255sJ#^4|}jkghFgxn7m<LR_v-u+%3{;pp_F?y?x`9
+z-^ksP*wfq`anc05l0JaSfh{lj(+oGn`YpWl0k~ab(wWf*SeP!EM8RSKY}$C%6SJmo
+z2zCf4DpZJ6YDB^1_X0z)nCO~778`Yv43@HudRF1b41i}1*;#aRx&XnruMMOpwfTl;
+zs<M;+skTig)e_4B0$I6QHb}=RW2RJ3o2i(<wiEgR6p6+T>1k7*8eP3LSrir=4)&o%
+zPYimda1C&ofPE&?U#G+OX=pv=d5OE*QV{FZp&upizg>9vyCFLxK{PqHS5~u%VScNr
+zZ!H3+xV<%*h&Nv)yftZvX2YNeQ2h$tktX8xEJ<e3vfWA1EeDZ&hW&DHd)#&QO1c`A
+z#T#W&a)w_tBS#SnUf8M#<ORdwhqoq1k1agVv_U4_?J~3<Zr6p34SZ*;#M)VG<S-+a
+zlP7uX9DNf42HTChbTr{<;q8jGYoYSsObE}`HyPxR5}v48UColunwbq|`Ys^E?SDz}
+z!~h&^B-{OSbjy?y6;a(2jFa|2vsOYKBleY+*dQ=Pc#>6kt&=H_!P4kYqb;Y(AoYvf
+zLO|gXMi_rzm!NU1BhvfFRnSAt`*U5KcHl8A?do&IWM6j2u<+qe(1p6kJ?s*x#In>s
+zYy>!$>Iv>xaVTDd#7JJ473(Sk=MlY&02fDu0aKUiWvgt|l&~@)0Wt&zxXO$_5QGL1
+z88{n)pj$6ImYU2X0^JvJfFckp?`RFh#T)nhF-fs^&`=o83<$$zB~gTrE`~PDBwc5l
+zZS867+_#1?y(`AqqX9!|&0!i@&z5g=es4R@wRQB#LuQmkS(Yu;W1-jsT_kAy-o?N`
+z{nT^}@9=2PfD2~m5#H3|9fcJL4t8HiQj4-;n7x9!9+Ir_=KjVIDs%;eR1jT+u0||W
+z@moSYlV`>wM=;7s!Gsq}DnB_dgEoSq#oLAiHUfqa<w0{nm@+XkmfWHp^x`mL2hbY8
+zXUt%hvHBn7KmBRiWxcwU@d8VA-ZhC$RdlZT5}LlPh+}HW7)VSO9uwb|#BJt@kNGq@
+zJK)s9f)i5?dsxrVWY8xLD{9C@Q(A-~9E<=NtzGdkSBIN<zA0J!fQ(gmCt7E90v~^t
+z37{HLi}}(TdQ&>?;|5k9HD-OwmqA4Z4-6Rq?&Ly$pBh0zQY(Yxq5s{~kFgRO!2<<1
+z8J%i-S!7>9117IW9l}r7xx<*SO_mzs9Wo(%P-Y$uLGx})0Y)1eJ3E|^9X=R=Vp`GC
+z!MSadNQsFVzyyc)PsA|e{2AHAkIZH1Ix`jL#*ViJ2Cb8x)r!=Z_ix`Aw1xnh)_WqL
+zr4On6-#1eypUdoOc|z@+UTVd8@}{yngl7_Z2(yf<67N>ZTtyb3OUcwJ9s6hGxA+S`
+zwc%+EU_e&&!7A9I+b;~GG)5U7jc1|7W`mTXsr3+N7fH}|%pSTi{SnTbo7h7WO`rmk
+zFKBFIZ5G6Q8m_{nVzPL(1_n=gHt70+=S4{Nzmovy5L<M$A9VtTuH-*~fzf8k7}g&N
+z0#C3?xf`)AK7!*Luvs!@2TjYD*G9VHe>?zDjg?1`Ubka!wnNfDH(;}|=E1^Q!;+hi
+zv0FAVo@J)74O)RI@tytAm}B_0#@YhfDJG8LzGFVXaX&-aJvIOWB2np}Iw}W>uPSNc
+zi^j9`rgiNK7tjV>fchX_zOa&E6>OL+<ED%XPGTgX;OEbOSNzuSb3fKkM?D*gu=Lp^
+zy{W0ysO<o7EHZN=F2>SbF>?y4XM1~!R@XSXprg=*M$$<EVf~1ri=yraEGBgP6s@fS
+z6Ik#JoRNut^<^m(2@^tY1ak)o@Sp>AL~6qZ*l366nt@@5=9T}4KKI%)>@X788yO4A
+z@g6bxl7SfJeIj0U^)na}fe!%*E*j$0z)IA12wW)o;aA`zFjx&gp~J!5zi0X}O5c?x
+zyx+mSeIKVp4I4<BPq;zb#8GB2Q?%O!jA^n-?<$NwIsvLw1-yQN)1pHyuDOw#+%EZO
+z9`Wy+>=2cJnEQmcl+NIP9DKS)JMLZSa&FfofQWIKB2{cJnV3E8(9vI^Jzs{^O^0-^
+zh;b6g7`&?{0DIZ8J1=RPg>NzSVuec$&h=hv&c=O&Rc!|H%gkZu&Y{GQltDu|+U=~V
+zOwsIs1!wZmJ<;yo&C>NURtpjdv_C-_Ej}i8Z#ssI^qETSmNDzI$Lm$7%XET1LWu#v
+z;hLiZj+F%nnuzxkqVS|kQ)yK*&e}h{8J<Z=Q7A($o(&<?YqV(GH7izv_RaH(Q&K?V
+z3|YPynn}1)L8B`{Ies*10Wym$+UHFRv#P;{Z?DSGmE>T>W7Q#9TJhf|c=OQ@c19XE
+z9a!<qz|viuxM8jqLd(_E4)SWR?yTk87Yx_7hGh8@%4M&hf0-8cAXr+Lx6-vS_5cNi
+z#suQC4pFV)w}72?=wp8wd;yMU@t(gB`(r+K=tVd)VfbYMR>saEe4*<fqkYL*8YRB6
+zIK*tAlH&b$L{~1)M7t;oj;ao7H(k~t{WF10ye6rG02$Xgm(=_U)e6pw92@z&`c(*h
+zuqfP;C}Ou{GmVLyl?Pf(8m+u?;axbKFy0K1%SsMLVeL$}_ne0z2a8;F>JY_vL6%=w
+z;N#mO#&3l;-r4z1A0*Q9&tpYlSKuJ|in()9hCiwCK(Ex6L=Q|;g>;Qa@CM(x1~eUs
+z9>92KJ#S#)?k3rvcu}9tMuDegd;d5@*FNeg3}b$K7?O(*xx~s$kkY!=Sgm$~+nSL)
+zw%^_=zHbX}9%Gz|8Ny%U5sdiYkA4KA-0i^Rfc4fz*cKn*!)1jXSFNgM1_|qi&t2IE
+zqQvTw%-`z!rwjvd>uZ)TkQR;lV!ks5U^z?)Lqty+@)Xo|#kcMIjzCxL&9iQ)LNr!y
+z8q4FwiP`Q=irL=xp>luR_;C30CzO_CW1Y&B)RKluFL`a42QY%FMQ4kOlBePCPWt)6
+z<65Z}xGq>N0Rvq4oC>GdBJNLo19NIDEhY1o_Yao7?TPJm&N8G`L3_}g=C@&RigR>u
+z;ls+reWY9X&<8ciZ2=KMmuF&EFX_8|8=NF(d~X<4IIJi*7ea}LCs$un%fIHf7&4jy
+zPWll_%X63<Vl%&$>IA&alf^0b*tT^ub{!TyW;<GfBK{9HY4K`QJL2^kTLlLpB&~>8
+z2?W>zx)&DCFAuCdpYXhMRS;&$qj)C>tYo2|l2L^5TCqQgj7)bCk@Q~*ceLE+4{L~n
+zX#ovd5AIs%^YxJKoh^ED?{>;18k*pjfa8M@AE5-X*lK8&s>?vPK<9r-(rs_iv3I&?
+z^vimc`*ZKiO8*aFy9Ah~WAekjSTbHXU{?qgFq7gR;vG6JN!&nRiRGQ9wLPq7&WrGM
+zd*r-yU=6a<3d%?Qu#t~82D3_P#aoCmWv5+>d*`YEcQCo*n8Qif)3ijUez!obgE)xL
+z$pwWtZ$`~ibk($q)In_bTyV(89$Ip4o@mX#Z;3)dQ3d8Uns{FYs1ih1I4?+tn%Y!y
+zD8|tf@5s8HX~H$MeA3{%HuH{Aa7;tm{h>Qso*7y?58i1Wy5l^^C1-N22P2XcS)sx1
+zNjWw~jixt5{Q(1<-y3qwj>&d=>85Iic_$gL&Iac+9Of&O<i8aqM2@8Ee%=^d(EKWL
+z<XNU{cUfG^)b>a3w%mAo!`q2D_33B|&ptx%l<)OJ*@K2=o513*Q$Lh#X&E13X{LIA
+z*5sVSzm?Tp-CIhTxiLK}5gf2OIC$UYQ&HH1WJ|ZB%ySPLT#d;spIBj>WG|afs#^aU
+zA4^U3ZgSIV;f2YUs23WxIB-pFyq#(sA1QZ~FPWJlw@g%)M+TA%#}`d~{jhzqHD9({
+ze~n7Twj0#(p6#rXhWj>y7ieF4woe{Os&`x6Knmwg_)a|NR4CD>t!}W&^mh8^t7npZ
+z#ikq7uXWoe({!`QRzEt<cAxK|e93)TGBOdg#M8clV;Fuk;(TATSGVT17UOb@8|SdX
+zEBD-%<@WMNg%WUN7oGYZGClkc*KnqUV>(k}p%}3D>i^$ciT|HpZOr_>I%1FOt=W$5
+SsCoF;9-9NZ9_{=!>VE;(BVWJ(
+
+literal 0
+HcmV?d00001
+
+diff --git a/tools/ui/src/lib/components/app/AppLayout.svelte b/tools/ui/src/lib/components/app/AppLayout.svelte
+new file mode 100644
+index 000000000..0c5c3130b
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/AppLayout.svelte
+@@ -0,0 +1,313 @@
++<script lang="ts">
++	import { base } from '$app/paths';
++	import { browser } from '$app/environment';
++	import { goto } from '$app/navigation';
++	import { page } from '$app/state';
++	import { untrack } from 'svelte';
++	import { onMount } from 'svelte';
++
++	import { SidebarNavigation, DialogConversationTitleUpdate } from '$lib/components/app';
++
++	import { chatStore } from '$lib/stores/chat.svelte';
++	import { conversationsStore } from '$lib/stores/conversations.svelte';
++	import * as Tooltip from '$lib/components/ui/tooltip';
++	import { isRouterMode, serverStore } from '$lib/stores/server.svelte';
++	import { config, settingsStore } from '$lib/stores/settings.svelte';
++	import { ModeWatcher } from 'mode-watcher';
++	import { ROUTES } from '$lib/constants/routes';
++	import { RouterService } from '$lib/services/router.service';
++	import { Toaster } from 'svelte-sonner';
++	import { modelsStore } from '$lib/stores/models.svelte';
++	import { mcpStore } from '$lib/stores/mcp.svelte';
++	import { TOOLTIP_DELAY_DURATION } from '$lib/constants';
++	import { FAVICON_PATHS, FAVICON_SELECTORS } from '$lib/constants/pwa';
++	import { useKeyboardShortcuts } from '$lib/hooks/use-keyboard-shortcuts.svelte';
++	import { conversations } from '$lib/stores/conversations.svelte';
++	import { isMobile } from '$lib/stores/viewport.svelte';
++	import { theme } from '$lib/stores/theme.svelte';
++	import { buildInfoStore } from '$lib/stores/build-info.svelte';
++
++	import { SETTINGS_KEYS } from '$lib/constants';
++
++	let { children } = $props();
++	let innerHeight = $state<number | undefined>();
++	let innerWidth = $state(browser ? window.innerWidth : 0);
++
++	let chatSidebar:
++		| {
++				activateSearchMode?: () => void;
++				editActiveConversation?: () => void;
++		  }
++		| undefined = $state();
++
++	let showBuildVersion = $derived(config()[SETTINGS_KEYS.SHOW_BUILD_VERSION] as boolean);
++
++	let titleUpdateDialogOpen = $state(false);
++	let titleUpdateCurrentTitle = $state('');
++	let titleUpdateNewTitle = $state('');
++	let titleUpdateResolve: ((value: boolean) => void) | null = null;
++
++	function updateFavicon() {
++		const dark = theme.isSystemDark;
++
++		let icoLink = document.querySelector(FAVICON_SELECTORS.ICO_48X48) as HTMLLinkElement | null;
++		if (icoLink) {
++			icoLink.href = dark ? FAVICON_PATHS.ICO_DARK : FAVICON_PATHS.ICO_LIGHT;
++		}
++
++		let svgLink = document.querySelector(FAVICON_SELECTORS.SVG_ANY) as HTMLLinkElement | null;
++		if (svgLink) {
++			svgLink.href = dark ? FAVICON_PATHS.SVG_DARK : FAVICON_PATHS.SVG_LIGHT;
++		}
++	}
++
++	function navigateToConversation(direction: -1 | 1) {
++		const allConvs = conversations();
++
++		if (allConvs.length === 0) return;
++
++		const currentId = page.params.id;
++
++		if (!currentId) {
++			goto(RouterService.chat(allConvs[direction === 1 ? 0 : allConvs.length - 1].id));
++
++			return;
++		}
++
++		const idx = allConvs.findIndex((c) => c.id === currentId);
++
++		if (idx === -1) return;
++
++		const targetIdx = idx + direction;
++
++		if (targetIdx >= 0 && targetIdx < allConvs.length) {
++			goto(RouterService.chat(allConvs[targetIdx].id));
++		} else {
++			goto(ROUTES.NEW_CHAT);
++		}
++	}
++
++	// Global keyboard shortcuts
++	const { handleKeydown } = useKeyboardShortcuts({
++		editActiveConversation: () => chatSidebar?.editActiveConversation?.(),
++		navigateToPrevConversation: () => navigateToConversation(-1),
++		navigateToNextConversation: () => navigateToConversation(1)
++	});
++
++	function checkApiKey() {
++		const apiKey = config().apiKey;
++
++		// No API key configured — server doesn't require auth, no need to validate.
++		// This mirrors the early return in validateApiKey() to avoid redundant /props requests.
++		if (!apiKey || apiKey.trim() === '') {
++			return;
++		}
++
++		untrack(() => {
++			if (
++				(page.route.id === '/(chat)' || page.route.id === '/(chat)/chat/[id]') &&
++				page.status !== 401 &&
++				page.status !== 403
++			) {
++				const headers: Record<string, string> = {
++					'Content-Type': 'application/json',
++					Authorization: `Bearer ${apiKey.trim()}`
++				};
++
++				fetch(`${base}/props`, { headers })
++					.then((response) => {
++						if (response.status === 401 || response.status === 403) {
++							window.location.reload();
++						}
++					})
++					.catch((e) => {
++						console.error('Error checking API key:', e);
++					});
++			}
++		});
++	}
++
++	function handleTitleUpdateCancel() {
++		titleUpdateDialogOpen = false;
++
++		if (titleUpdateResolve) {
++			titleUpdateResolve(false);
++			titleUpdateResolve = null;
++		}
++	}
++
++	function handleTitleUpdateConfirm() {
++		titleUpdateDialogOpen = false;
++
++		if (titleUpdateResolve) {
++			titleUpdateResolve(true);
++			titleUpdateResolve = null;
++		}
++	}
++
++	onMount(() => {
++		updateFavicon();
++		// snapshot of every backend running stream on first load, populates the sidebar spinners
++		// so the user sees each conv that has a live inference, even ones not opened yet
++		void chatStore.syncRemoteRunningStreams();
++	});
++
++	// refresh that snapshot when the tab returns to the foreground, a stream may have advanced
++	// or ended while it was hidden. snapshot only, no polling
++	function handleVisibilityChange() {
++		if (document.visibilityState !== 'visible') return;
++		void chatStore.syncRemoteRunningStreams();
++	}
++
++	$effect(() => {
++		void theme.isSystemDark;
++
++		updateFavicon();
++	});
++
++	// Initialize server properties on app load (run once)
++	$effect(() => {
++		// Only fetch if we don't already have props
++		if (!serverStore.props) {
++			untrack(() => {
++				serverStore.fetch();
++			});
++		}
++	});
++
++	// Sync settings when server props are loaded
++	$effect(() => {
++		const serverProps = serverStore.props;
++
++		if (serverProps) {
++			untrack(() => {
++				settingsStore.syncWithServerDefaults();
++			});
++		}
++	});
++
++	// Inject custom CSS at runtime through an action on the head style node
++	// textContent keeps the value as text, never parsed as HTML
++	function customCss(node: HTMLStyleElement) {
++		$effect(() => {
++			node.textContent = (config().customCss as string | undefined) ?? '';
++		});
++	}
++
++	// Fetch router models when in router mode (for status and modalities)
++	// Wait for models to be loaded first, run only once
++	let routerModelsFetched = false;
++
++	$effect(() => {
++		const isRouter = isRouterMode();
++		const modelsCount = modelsStore.models.length;
++
++		// Only fetch router models once when we have models loaded and in router mode
++		if (isRouter && modelsCount > 0 && !routerModelsFetched) {
++			routerModelsFetched = true;
++
++			untrack(() => {
++				modelsStore.fetchRouterModels();
++			});
++		}
++	});
++
++	// Live model status and load progress via the /models/sse feed (router mode)
++	$effect(() => {
++		if (!browser) return;
++		if (!isRouterMode()) return;
++
++		untrack(() => {
++			modelsStore.subscribeStatus();
++		});
++
++		return () => {
++			modelsStore.unsubscribeStatus();
++		};
++	});
++
++	// Background MCP server health checks on app load
++	// Fetch enabled servers from settings and run health checks in background
++	$effect(() => {
++		if (!browser) return;
++
++		const mcpServers = mcpStore.getServers();
++
++		// Only run health checks if we have enabled servers with URLs
++		const enabledServers = mcpServers.filter((s) => s.enabled && s.url.trim());
++
++		if (enabledServers.length > 0) {
++			untrack(() => {
++				// Run health checks in background (don't await)
++				mcpStore.runHealthChecksForServers(enabledServers, false).catch((error) => {
++					console.warn('[layout] MCP health checks failed:', error);
++				});
++			});
++		}
++	});
++
++	// Monitor API key changes and redirect to error page if removed or changed when required
++	$effect(() => {
++		checkApiKey();
++	});
++
++	// Set up title update confirmation callback
++	$effect(() => {
++		conversationsStore.setTitleUpdateConfirmationCallback(
++			async (currentTitle: string, newTitle: string) => {
++				return new Promise<boolean>((resolve) => {
++					titleUpdateCurrentTitle = currentTitle;
++					titleUpdateNewTitle = newTitle;
++					titleUpdateResolve = resolve;
++					titleUpdateDialogOpen = true;
++				});
++			}
++		);
++	});
++</script>
++
++<svelte:head>
++	{#if config().customCss}
++		<style use:customCss></style>
++	{/if}
++</svelte:head>
++
++<svelte:window onkeydown={handleKeydown} bind:innerHeight bind:innerWidth />
++<svelte:document onvisibilitychange={handleVisibilityChange} />
++
++<Tooltip.Provider delayDuration={TOOLTIP_DELAY_DURATION}>
++	<div class="flex flex-col md:flex-row">
++		<SidebarNavigation
++			onSearchClick={() => {
++				if (isMobile.current) {
++					goto(ROUTES.SEARCH);
++				} else if (chatSidebar?.activateSearchMode) {
++					chatSidebar.activateSearchMode();
++				}
++			}}
++		/>
++
++		<div class="flex-1">
++			{@render children?.()}
++		</div>
++	</div>
++
++	<ModeWatcher />
++
++	<Toaster richColors />
++
++	<DialogConversationTitleUpdate
++		bind:open={titleUpdateDialogOpen}
++		currentTitle={titleUpdateCurrentTitle}
++		newTitle={titleUpdateNewTitle}
++		onConfirm={handleTitleUpdateConfirm}
++		onCancel={handleTitleUpdateCancel}
++	/>
++</Tooltip.Provider>
++
++<!-- version -->
++<div class="fixed right-4 bottom-4 z-9999 flex flex-col items-end gap-1">
++	{#if showBuildVersion && buildInfoStore.value}
++		<span class="text-[10px] tabular-nums text-muted-foreground">{buildInfoStore.value}</span>
++	{/if}
++</div>
+diff --git a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddToolsSubmenu.svelte b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddToolsSubmenu.svelte
+index 9a5b0cbe8..827ab32bb 100644
+--- a/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddToolsSubmenu.svelte
++++ b/tools/ui/src/lib/components/app/chat/ChatForm/ChatFormActions/ChatFormActionAdd/ChatFormActionAddToolsSubmenu.svelte
+@@ -5,7 +5,6 @@
+ 	import * as DropdownMenu from '$lib/components/ui/dropdown-menu';
+ 	import * as Tooltip from '$lib/components/ui/tooltip';
+ 	import { toolsStore } from '$lib/stores/tools.svelte';
+-	import { CLI_FLAGS } from '$lib/constants';
+ 	import { mcpStore } from '$lib/stores/mcp.svelte';
+ 	import { useToolsPanel } from '$lib/hooks/use-tools-panel.svelte';
+ 
+@@ -34,9 +33,7 @@
+ 						<Info class="mt-0.5 h-4 w-4 shrink-0" />
+ 
+ 						<span>
+-							Run llama-server with <code>{CLI_FLAGS.TOOLS}</code> flag to enable
+-
+-							<strong>Built-in Tools</strong>.
++							LLapis has no <strong>Built-in Tools</strong>: tools come from the MCP servers you add.
+ 						</span>
+ 					</span>
+ 
+diff --git a/tools/ui/src/lib/components/app/chat/ChatScreen/ChatScreenGreeting.svelte b/tools/ui/src/lib/components/app/chat/ChatScreen/ChatScreenGreeting.svelte
+index 018949aff..b6e47de80 100644
+--- a/tools/ui/src/lib/components/app/chat/ChatScreen/ChatScreenGreeting.svelte
++++ b/tools/ui/src/lib/components/app/chat/ChatScreen/ChatScreenGreeting.svelte
+@@ -1,5 +1,6 @@
+ <script lang="ts">
+ 	import { serverStore } from '$lib/stores/server.svelte';
++	import { Mascot } from '$lib/components/app';
+ 
+ 	interface Props {
+ 		isEmpty: boolean;
+@@ -14,6 +15,8 @@
+ 		isEmpty && 'mb-[calc(50dvh-8rem)] md:mb-6 pointer-events-auto block!'
+ 	]}
+ >
++	<Mascot class="mx-auto mb-4 h-16 w-16 md:h-20 md:w-20" />
++
+ 	<h1 class="mb-2 text-2xl font-semibold tracking-tight md:text-3xl">Hello there</h1>
+ 
+ 	<p class="text-muted-foreground md:text-lg">
+diff --git a/tools/ui/src/lib/components/app/content/MarkdownContent/MarkdownContent.svelte b/tools/ui/src/lib/components/app/content/MarkdownContent/MarkdownContent.svelte
+index 8ac7f9448..1a3e42418 100644
+--- a/tools/ui/src/lib/components/app/content/MarkdownContent/MarkdownContent.svelte
++++ b/tools/ui/src/lib/components/app/content/MarkdownContent/MarkdownContent.svelte
+@@ -766,8 +766,21 @@
+ 
+ 				// Yield to browser for paint. During this, new chunks coalesce
+ 				// into pendingMarkdown, so we always render the latest state.
++				// rAF never fires while the document is hidden (Chrome suspends it),
++				// which would wedge this loop with isProcessing=true and silently
++				// swallow every later chunk — the frozen streaming bubble. Race a
++				// timeout so a hidden/backgrounded tab keeps making progress.
+ 				if (pendingMarkdown !== null) {
+-					await new Promise((resolve) => requestAnimationFrame(resolve));
++					await new Promise<void>((resolve) => {
++						const raf = requestAnimationFrame(() => {
++							clearTimeout(timer);
++							resolve();
++						});
++						const timer = setTimeout(() => {
++							cancelAnimationFrame(raf);
++							resolve();
++						}, 50);
++					});
+ 				}
+ 			}
+ 		} catch (error) {
+diff --git a/tools/ui/src/lib/components/app/dialogs/DialogMcpServerAddNew.svelte b/tools/ui/src/lib/components/app/dialogs/DialogMcpServerAddNew.svelte
+index 349f7e7fb..1496019d1 100644
+--- a/tools/ui/src/lib/components/app/dialogs/DialogMcpServerAddNew.svelte
++++ b/tools/ui/src/lib/components/app/dialogs/DialogMcpServerAddNew.svelte
+@@ -16,6 +16,11 @@
+ 
+ 	let newServerUrl = $state('');
+ 	let newServerHeaders = $state('');
++	// Offered HERE, not only in the edit form: a server on another origin fails to connect
++	// without the proxy, and finding the switch afterwards means editing a server that
++	// already looks broken. When LLapis was started without -McpProxy the switch renders
++	// disabled and says so, which is the answer to "why can it not connect".
++	let newServerUseProxy = $state(false);
+ 	let newServerUrlError = $derived.by(() => {
+ 		if (!newServerUrl.trim()) return 'URL is required';
+ 		try {
+@@ -31,6 +36,7 @@
+ 		if (!value) {
+ 			newServerUrl = '';
+ 			newServerHeaders = '';
++			newServerUseProxy = false;
+ 		}
+ 		open = value;
+ 		onOpenChange?.(value);
+@@ -45,7 +51,8 @@
+ 			id: newServerId,
+ 			enabled: true,
+ 			url: newServerUrl.trim(),
+-			headers: newServerHeaders.trim() || undefined
++			headers: newServerHeaders.trim() || undefined,
++			useProxy: newServerUseProxy
+ 		});
+ 
+ 		conversationsStore.setMcpServerOverride(newServerId, true);
+@@ -64,8 +71,10 @@
+ 			<McpServerForm
+ 				url={newServerUrl}
+ 				headers={newServerHeaders}
++				useProxy={newServerUseProxy}
+ 				onUrlChange={(v) => (newServerUrl = v)}
+ 				onHeadersChange={(v) => (newServerHeaders = v)}
++				onUseProxyChange={(v) => (newServerUseProxy = v)}
+ 				urlError={newServerUrl ? newServerUrlError : null}
+ 				id="new-server"
+ 			/>
+diff --git a/tools/ui/src/lib/components/app/engine/EngineSize.svelte b/tools/ui/src/lib/components/app/engine/EngineSize.svelte
+new file mode 100644
+index 000000000..81e27d6b5
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/engine/EngineSize.svelte
+@@ -0,0 +1,60 @@
++<script lang="ts">
++	// One of the engine's two sizes, in GiB: a slider up to what is free now, and the number itself.
++	import { Input } from '$lib/components/ui/input';
++
++	interface Props {
++		name: string;
++		value: number;
++		free: number | null;
++		least: number;
++		most: number;
++		disabled?: boolean;
++	}
++
++	let { name, value = $bindable(), free, least, most, disabled = false }: Props = $props();
++
++	let full = $derived(most < least);
++	let top = $derived(Math.max(least, most));
++	// not bound to the size: a browser moves a slider that is past its end, and the size would stay
++	let shown = $derived(Math.min(Number(value), top));
++	let over = $derived(free !== null && Number(value) > free);
++</script>
++
++<div class="space-y-1">
++	<div class="flex items-center gap-3">
++		<span class="w-12 font-medium">{name}</span>
++		<input
++			class="min-w-0 flex-1 cursor-pointer accent-primary disabled:cursor-default disabled:opacity-40"
++			type="range"
++			step="0.1"
++			min={least}
++			max={top}
++			aria-label="{name}, slider"
++			value={shown}
++			oninput={(e) => (value = e.currentTarget.valueAsNumber)}
++			disabled={disabled || full}
++		/>
++		<Input
++			class="w-20 tabular-nums"
++			type="number"
++			step="0.1"
++			min={least}
++			aria-label="{name}, GiB"
++			bind:value
++			{disabled}
++		/>
++		<span class="text-muted-foreground">GiB</span>
++	</div>
++	{#if free !== null}
++		<p class="text-xs tabular-nums {full || over ? 'text-destructive' : 'text-muted-foreground'}">
++			{#if full}
++				{free.toFixed(1)} free now. LLapis needs {least.toFixed(1)}, and some to spare: close some
++				programs, or restart the PC.
++			{:else if over}
++				Only {free.toFixed(1)} free now: choose less, or close some programs.
++			{:else}
++				{free.toFixed(1)} free now, {least.toFixed(1)} at least
++			{/if}
++		</p>
++	{/if}
++</div>
+diff --git a/tools/ui/src/lib/components/app/engine/EngineSizes.svelte b/tools/ui/src/lib/components/app/engine/EngineSizes.svelte
+new file mode 100644
+index 000000000..f6a3817f4
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/engine/EngineSizes.svelte
+@@ -0,0 +1,126 @@
++<script lang="ts">
++	// How much memory the engine may take, and how long a conversation can be: at the first start and in Settings, Engine.
++	import { Button } from '$lib/components/ui/button';
++	import { Input } from '$lib/components/ui/input';
++	import EngineSize from './EngineSize.svelte';
++	import type { EngineSettings, Sizes } from '$lib/stores/engine.svelte';
++
++	interface Props {
++		now: EngineSettings;
++		ram: number;
++		vram: number;
++		context: number;
++		disabled?: boolean;
++		/** The conversation's length opens on request. */
++		folded?: boolean;
++		oncontext?: (context: number) => void;
++	}
++
++	let {
++		now,
++		ram = $bindable(),
++		vram = $bindable(),
++		context = $bindable(),
++		disabled = false,
++		folded = false,
++		oncontext
++	}: Props = $props();
++
++	const CONTEXTS = [32768, 65536];
++
++	const chosen = (p: Sizes) => Number(ram) === p.ram_gib && Number(vram) === p.vram_gib;
++
++	function choose(c: number) {
++		context = c;
++		oncontext?.(c);
++	}
++</script>
++
++<div class="space-y-3" data-testid="engine-sizes">
++	<div>
++		<p class="font-medium">Memory</p>
++		<p class="text-muted-foreground">
++			LLapis takes this and no more. More is faster; what it holds, other programs cannot have.
++		</p>
++	</div>
++
++	{#if now.proposals.length > 0}
++		<div class="grid gap-2 sm:grid-cols-3">
++			{#each now.proposals as p (p.name)}
++				<Button
++					class="h-auto flex-col gap-0 py-2"
++					variant={chosen(p) ? 'default' : 'outline'}
++					{disabled}
++					aria-pressed={chosen(p)}
++					onclick={() => {
++						ram = p.ram_gib;
++						vram = p.vram_gib;
++					}}
++				>
++					<span class="capitalize">{p.name}</span>
++					<span class="text-xs font-normal tabular-nums opacity-80">
++						{p.ram_gib.toFixed(1)} RAM + {p.vram_gib.toFixed(1)} VRAM
++					</span>
++				</Button>
++			{/each}
++		</div>
++	{/if}
++
++	<EngineSize
++		name="RAM"
++		bind:value={ram}
++		free={now.ram_free}
++		least={now.least.ram_gib}
++		most={now.most.ram_gib}
++		{disabled}
++	/>
++	<EngineSize
++		name="VRAM"
++		bind:value={vram}
++		free={now.vram_free}
++		least={now.least.vram_gib}
++		most={now.most.vram_gib}
++		{disabled}
++	/>
++</div>
++
++{#if folded}
++	<details>
++		<summary class="cursor-pointer text-muted-foreground hover:text-foreground">
++			Longest conversation: {Number(context).toLocaleString('en-US')} tokens
++		</summary>
++		<div class="mt-3">{@render length()}</div>
++	</details>
++{:else}
++	<div class="space-y-3">
++		<p class="font-medium">Longest conversation</p>
++		{@render length()}
++	</div>
++{/if}
++
++{#snippet length()}
++	<div class="space-y-3">
++		<p class="text-muted-foreground">
++			In tokens: 32,768 are some 50 pages. An agent wants 65,536; longer takes more VRAM.
++		</p>
++		<div class="flex flex-wrap items-center gap-2">
++			{#each CONTEXTS as c (c)}
++				<Button
++					variant={Number(context) === c ? 'default' : 'outline'}
++					{disabled}
++					onclick={() => choose(c)}>{c.toLocaleString('en-US')}</Button
++				>
++			{/each}
++			<Input
++				class="w-32"
++				type="number"
++				step="1024"
++				min="4096"
++				aria-label="Longest conversation, tokens"
++				bind:value={context}
++				onchange={() => choose(Number(context))}
++				{disabled}
++			/>
++		</div>
++	</div>
++{/snippet}
+diff --git a/tools/ui/src/lib/components/app/engine/EngineStart.svelte b/tools/ui/src/lib/components/app/engine/EngineStart.svelte
+new file mode 100644
+index 000000000..e86522355
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/engine/EngineStart.svelte
+@@ -0,0 +1,196 @@
++<script lang="ts">
++	// In the place of the chat until there is an engine: what has to be chosen, how far the start is, why it did not start.
++	import { onMount, untrack } from 'svelte';
++	import { Button } from '$lib/components/ui/button';
++	import Mascot from '$lib/components/app/misc/Mascot.svelte';
++	import EngineSizes from './EngineSizes.svelte';
++	import {
++		chooseModel,
++		engineSettings,
++		engineStore,
++		startEngine,
++		type EngineSettings
++	} from '$lib/stores/engine.svelte';
++
++	const POLL_MS = 2000; // a download that arrives, memory that other programs give back
++
++	let engine = $derived(engineStore.now);
++	let starting = $derived(engine?.state === 'starting');
++	let now = $state<EngineSettings | null>(null);
++	let ram = $state(0);
++	let vram = $state(0);
++	let context = $state(0);
++	let failure = $state('');
++	let asking = $state(false); // Windows' window is open
++
++	let model = $derived(now?.model);
++	let trouble = $derived(now?.pc.filter((f) => f.kind !== 'good') ?? []);
++	// what can be had now of what was asked, if it is enough to start
++	let less = $derived.by(() => {
++		if (!now || engine?.state !== 'failed') return null;
++		const r = Math.min(ram, now.most.ram_gib);
++		const v = Math.min(vram, now.most.vram_gib);
++		const enough = r >= now.least.ram_gib && v >= now.least.vram_gib;
++		return enough && (r < ram || v < vram) ? { ram: r, vram: v } : null;
++	});
++
++	let fits = $derived(
++		now !== null &&
++			Number(ram) >= now.least.ram_gib &&
++			Number(vram) >= now.least.vram_gib &&
++			Number(ram) <= (now.ram_free ?? Infinity) &&
++			Number(vram) <= (now.vram_free ?? Infinity)
++	);
++
++	/** A proposal that is chosen stays chosen when its numbers move with the free memory. */
++	function take(fresh: EngineSettings) {
++		const before = now?.proposals.find((p) => p.ram_gib === ram && p.vram_gib === vram);
++		const first = !now;
++		now = fresh;
++		if (first) {
++			context = fresh.max_context;
++			ram = fresh.ram_gib;
++			vram = fresh.vram_gib;
++		}
++		const wanted = ram > 0 && vram > 0 ? before?.name : 'recommended';
++		const p =
++			fresh.proposals.find((x) => x.name === wanted) ??
++			(wanted ? fresh.proposals.at(-1) : undefined);
++		if (p) {
++			ram = p.ram_gib;
++			vram = p.vram_gib;
++		}
++	}
++
++	async function look() {
++		try {
++			take(await engineSettings(context || undefined));
++			failure = '';
++		} catch (e) {
++			failure = (e as Error).message;
++		}
++	}
++
++	async function browse() {
++		asking = true;
++		try {
++			take(await chooseModel());
++		} catch (e) {
++			failure = (e as Error).message;
++		}
++		asking = false;
++	}
++
++	function start(r: number, v: number, once = false) {
++		// the reason of a failure comes with the engine's state
++		startEngine(Number(r), Number(v), Number(context), once).catch(() => {});
++		if (engineStore.now)
++			engineStore.now = { ...engineStore.now, state: 'starting', loaded: 0, why: '' };
++	}
++
++	onMount(() => {
++		void look();
++		const timer = setInterval(() => {
++			if (document.visibilityState === 'visible' && !asking && !untrack(() => starting))
++				void look();
++		}, POLL_MS);
++		return () => clearInterval(timer);
++	});
++</script>
++
++<svelte:head><title>LLapis</title></svelte:head>
++
++<main
++	class="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-6 p-6 text-sm"
++	data-testid="engine-start"
++>
++	<div class="text-center">
++		<Mascot class="mx-auto mb-3 h-16 w-16" />
++		<h1 class="text-2xl font-semibold">LLapis</h1>
++	</div>
++
++	{#if engineStore.lost}
++		<p class="text-center text-muted-foreground" role="alert">
++			LLapis does not answer: its window was closed. Start it again, and this page goes on.
++		</p>
++	{:else if starting}
++		<div class="space-y-2" data-testid="engine-start-progress">
++			<div class="h-2 overflow-hidden rounded-full bg-muted">
++				<div
++					class="h-full bg-primary transition-[width] duration-500"
++					style="width:{100 * Math.max(0.03, engine?.loaded ?? 0)}%"
++				></div>
++			</div>
++			<p class="text-center text-muted-foreground">Loading…</p>
++		</div>
++	{:else if now && model}
++		{#if engine?.state === 'failed'}
++			<div
++				class="space-y-3 rounded-lg border border-destructive/50 p-4"
++				role="alert"
++				data-testid="engine-start-failed"
++			>
++				<p class="font-medium">The engine did not start</p>
++				<p class="break-words text-muted-foreground">{engine.why}</p>
++				{#if less}
++					<Button onclick={() => start(less.ram, less.vram, true)}>
++						Start with {less.ram.toFixed(1)} RAM + {less.vram.toFixed(1)} VRAM, this once
++					</Button>
++				{/if}
++			</div>
++		{/if}
++
++		{#each trouble as f (f.what)}
++			<div
++				class="rounded-lg border p-4 {f.kind === 'no' ? 'border-destructive/50' : 'border-border'}"
++			>
++				<p class="font-medium">{f.what}</p>
++				<p class="text-muted-foreground">{f.advice}</p>
++			</div>
++		{/each}
++
++		<div class="space-y-3">
++			<div class="flex items-start justify-between gap-4">
++				<div class="min-w-0">
++					<p class="font-medium">Model</p>
++					{#if !model.fault}
++						<p>{model.name}</p>
++						<p class="break-all text-xs text-muted-foreground">{model.folder}</p>
++					{/if}
++				</div>
++				<Button variant="outline" onclick={browse} disabled={asking}>
++					{asking ? 'Choose it in the window…' : model.fault ? 'Choose its folder' : 'Change'}
++				</Button>
++			</div>
++			{#if model.fault}
++				<p class="text-muted-foreground">
++					LLapis runs Qwen4-35B-A3B in 8 bits: two files, 60 GB, from
++					<a class="text-primary underline" href={model.where} target="_blank" rel="noreferrer"
++						>Hugging Face</a
++					>.
++					{#if model.own_folder}
++						Put them in <code class="break-all">{model.own_folder}</code> and this page finds them; or
++						choose the folder where you have them.
++					{/if}
++				</p>
++				<ul class="space-y-1 text-xs text-muted-foreground">
++					{#each model.files as f (f)}<li class="break-all"><code>{f}</code></li>{/each}
++				</ul>
++				{#if model.folder}<p class="break-words" role="status">{model.fault}</p>{/if}
++			{/if}
++		</div>
++
++		<EngineSizes {now} bind:ram bind:vram bind:context folded oncontext={look} />
++
++		<Button size="lg" onclick={() => start(ram, vram)} disabled={!!model.fault || !fits}
++			>Start</Button
++		>
++		<p class="text-center text-xs text-muted-foreground">
++			LLapis keeps these sizes. You can change them later: Memory, at the top of the chat.
++		</p>
++	{/if}
++
++	{#if failure && !engineStore.lost}
++		<p class="text-center text-destructive" role="alert">{failure}</p>
++	{/if}
++</main>
+diff --git a/tools/ui/src/lib/components/app/engine/EngineStrip.svelte b/tools/ui/src/lib/components/app/engine/EngineStrip.svelte
+new file mode 100644
+index 000000000..ab68c4e53
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/engine/EngineStrip.svelte
+@@ -0,0 +1,179 @@
++<script lang="ts">
++	// The strip at the top: which model, how much memory the engine occupies, what it is doing and how fast.
++	// Its button Memory opens the details; the sizes are changed in Settings, Engine.
++	import { ChevronDown, MemoryStick } from '@lucide/svelte';
++	import { Button } from '$lib/components/ui/button';
++	import { RouterService } from '$lib/services/router.service';
++	import { engineStore, type EngineMemory as Memory } from '$lib/stores/engine.svelte';
++
++	interface Segment {
++		label: string;
++		gib: number;
++		color: string;
++		hint: string;
++	}
++
++	let open = $state(false);
++
++	let engine = $derived(engineStore.now);
++	let lost = $derived(engineStore.lost);
++	// "Qwen4-35B-A3B-Q8_0" -> "Qwen4-35B-A3B Q8_0"
++	let name = $derived(engine?.model.replace(/-(I?Q\d\w*|BF16|F16)$/i, ' $1') ?? '');
++	let found = $derived.by(() => {
++		const f = engine?.found;
++		const all = f ? f.vram + f.ram + f.ssd : 0;
++		return f && all > 0 ? { vram: f.vram / all, ram: f.ram / all, ssd: f.ssd / all } : null;
++	});
++
++	function percent(part: number): string {
++		return `${(100 * part).toFixed(part > 0 && part < 0.1 ? 1 : 0)}%`;
++	}
++
++	function segments(m: Memory, rest: string): Segment[] {
++		return [
++			{
++				label: 'experts',
++				gib: m.experts,
++				color: '#f59e0b',
++				hint: 'the parts of the model kept here, ready to be used'
++			},
++			{
++				label: rest,
++				gib: m.set - m.experts,
++				color: '#6366f1',
++				hint: 'everything else the engine needs'
++			},
++			{
++				label: 'other programs',
++				gib: Math.max(0, (m.used ?? 0) - m.set),
++				color: '#9ca3af',
++				hint: 'not LLapis'
++			}
++		].filter((s) => s.gib > 0.005);
++	}
++</script>
++
++{#snippet memory(title: string, m: Memory, rest: string)}
++	<div class="mb-0.5 flex justify-between">
++		<span class="font-medium">{title}</span>
++		<span class="text-muted-foreground tabular-nums">
++			{#if m.set > 0}LLapis {m.set.toFixed(1)} GiB ·{/if}
++			{#if m.used !== null && m.total !== null}
++				free {Math.max(0, m.total - m.used).toFixed(1)} of {m.total.toFixed(1)} GiB
++			{/if}
++		</span>
++	</div>
++	{#if m.set > 0 && m.total}
++		<div class="flex h-3 w-full overflow-hidden rounded border border-border/40">
++			{#each segments(m, rest) as s (s.label)}
++				<div
++					class="h-full"
++					style="width:{(100 * s.gib) / m.total}%;background:{s.color}"
++					title="{s.label}: {s.gib.toFixed(1)} GiB"
++				></div>
++			{/each}
++			<div class="h-full flex-1 bg-muted/30" title="free"></div>
++		</div>
++		<div class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-muted-foreground tabular-nums">
++			{#each segments(m, rest) as s (s.label)}
++				<span class="flex items-center gap-1" title={s.hint}>
++					<span class="inline-block h-2 w-2 rounded-sm" style="background:{s.color}"></span>
++					{s.label}
++					{s.gib.toFixed(1)}
++				</span>
++			{/each}
++		</div>
++		<div class="mb-2"></div>
++	{/if}
++{/snippet}
++
++{#if engine}
++	<div
++		class="pointer-events-none fixed top-2 left-1/2 z-40 -translate-x-1/2"
++		data-testid="engine-strip"
++	>
++		<div
++			class="pointer-events-auto flex max-w-[92vw] flex-wrap items-center justify-center gap-x-2 gap-y-0.5 rounded-full border border-border/60 bg-background/80 px-3 py-1 text-xs leading-tight backdrop-blur"
++		>
++			<span class="font-semibold text-primary">LLapis</span>
++			<span class="max-w-[16rem] truncate font-medium" title="context: {engine.context} tokens"
++				>{name}</span
++			>
++
++			{#if engine.ram.set > 0 && engine.vram.set > 0}
++				<button
++					class="flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-full border border-border px-2 py-0.5 tabular-nums transition-colors hover:bg-accent {open
++						? 'bg-accent'
++						: 'bg-muted'}"
++					title="The memory that LLapis takes: see where it goes, or change it"
++					aria-expanded={open}
++					data-testid="engine-strip-memory"
++					onclick={() => (open = !open)}
++				>
++					<MemoryStick class="h-3 w-3 text-primary" />
++					<span class="font-medium">Memory</span>
++					<span class="text-muted-foreground">
++						RAM {engine.ram.set.toFixed(1)} · VRAM {engine.vram.set.toFixed(1)} GiB
++					</span>
++					<ChevronDown class="h-3 w-3 transition-transform {open ? 'rotate-180' : ''}" />
++				</button>
++			{/if}
++
++			<span class="text-border">|</span>
++			<span class="tabular-nums" data-testid="engine-strip-state">
++				{#if lost}
++					<span class="text-destructive">the engine does not answer</span>
++				{:else if engine.state === 'unloaded'}
++					<span class="text-muted-foreground">stopped: the next message starts it again</span>
++				{:else if engine.state === 'starting'}
++					<span class="text-muted-foreground">starting…</span>
++				{:else if engine.state === 'reading'}
++					<span class="text-muted-foreground">
++						reading the prompt{engine.read !== null ? ` ${Math.round(100 * engine.read)}%` : '…'}
++					</span>
++				{:else if engine.state === 'generating'}
++					<span class="font-medium"
++						>{engine.tok_s ? `${engine.tok_s.toFixed(1)} tok/s` : 'writing…'}</span
++					>
++				{:else if engine.last_tok_s}
++					<span class="text-muted-foreground" title="the last answer's speed"
++						>last {engine.last_tok_s.toFixed(1)} tok/s</span
++					>
++				{:else}
++					<span class="text-muted-foreground">ready</span>
++				{/if}
++			</span>
++		</div>
++
++		{#if open}
++			<div
++				class="pointer-events-auto mx-auto mt-1 w-[26rem] max-w-[92vw] rounded-lg border border-border/60 bg-background/95 p-3 text-xs shadow-lg backdrop-blur"
++				data-testid="engine-strip-panel"
++			>
++				{@render memory('Graphics card (VRAM)', engine.vram, 'model and conversation')}
++				{@render memory('System memory (RAM)', engine.ram, 'the rest of the engine')}
++				<Button
++					class="mb-2 w-full"
++					size="sm"
++					href={RouterService.settings('engine')}
++					onclick={() => (open = false)}
++				>
++					Change the memory
++				</Button>
++				{#if found}
++					<div class="border-t border-border/40 pt-2">
++						<div class="flex justify-between">
++							<span class="font-medium">Last answer</span>
++							<span class="text-muted-foreground">where its experts were</span>
++						</div>
++						<div class="mt-0.5 flex gap-x-4 text-muted-foreground tabular-nums">
++							<span>VRAM {percent(found.vram)}</span>
++							<span>RAM {percent(found.ram)}</span>
++							<span title="read while the answer was being written">SSD {percent(found.ssd)}</span>
++						</div>
++					</div>
++				{/if}
++			</div>
++		{/if}
++	</div>
++{/if}
+diff --git a/tools/ui/src/lib/components/app/mcp/McpServerForm.svelte b/tools/ui/src/lib/components/app/mcp/McpServerForm.svelte
+index 79738e30d..e5941d424 100644
+--- a/tools/ui/src/lib/components/app/mcp/McpServerForm.svelte
++++ b/tools/ui/src/lib/components/app/mcp/McpServerForm.svelte
+@@ -7,7 +7,6 @@
+ 	import { UrlProtocol } from '$lib/enums';
+ 	import { MCP_SERVER_URL_PLACEHOLDER } from '$lib/constants';
+ 	import { mcpStore } from '$lib/stores/mcp.svelte';
+-	import { CLI_FLAGS } from '$lib/constants';
+ 
+ 	interface Props {
+ 		url: string;
+@@ -80,16 +79,13 @@
+ 				/>
+ 
+ 				<span>
+-					<span class="text-xs text-muted-foreground">Use llama-server proxy</span>
++					<span class="text-xs text-muted-foreground">Reach this server through LLapis</span>
+ 
+ 					<br />
+ 
+ 					{#if !mcpStore.isProxyAvailable}
+-						<span class="inline-flex gap-0.75 text-xs text-muted-foreground/60"
+-							>(Run <pre>llama-server</pre>
+-							with
+-							<pre>{CLI_FLAGS.MCP_PROXY}</pre>
+-							flag)</span
++						<span class="inline-flex flex-wrap gap-0.75 text-xs text-muted-foreground/60"
++							>Not in this version: a server on another origin has to send CORS headers.</span
+ 						>
+ 					{/if}
+ 				</span>
+diff --git a/tools/ui/src/lib/components/app/misc/Logo.svelte b/tools/ui/src/lib/components/app/misc/Logo.svelte
+index ff2b7f2f0..f500b2cbf 100644
+--- a/tools/ui/src/lib/components/app/misc/Logo.svelte
++++ b/tools/ui/src/lib/components/app/misc/Logo.svelte
+@@ -1,15 +1,16 @@
+ <script>
+-	import logoMark from '$lib/assets/logo.svg?raw';
++	import mascotEopen from '$lib/assets/mascot-eopen.png';
+ 	let { class: className = '', style = '' } = $props();
+ </script>
+ 
+ <div class={className} {style}>
+-	{@html logoMark}
++	<img src={mascotEopen} alt="LLapis" />
+ </div>
+ 
+ <style>
+-	div :global(svg) {
++	div img {
+ 		width: var(--size, 1rem);
+ 		height: var(--size, 1rem);
++		object-fit: contain;
+ 	}
+ </style>
+diff --git a/tools/ui/src/lib/components/app/misc/Mascot.svelte b/tools/ui/src/lib/components/app/misc/Mascot.svelte
+new file mode 100644
+index 000000000..312c52486
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/misc/Mascot.svelte
+@@ -0,0 +1,40 @@
++<script lang="ts">
++	import { onMount } from 'svelte';
++	import mascotEopen from '$lib/assets/mascot-eopen.png';
++	import mascotEclosed from '$lib/assets/mascot-eclosed.png';
++
++	interface Props {
++		class?: string;
++	}
++
++	let { class: className = '' }: Props = $props();
++
++	// Blink cycle: idle open (2s) -> closed -> open -> closed -> back to idle open.
++	// Same hold duration for every blink frame so it reads as a deliberate blink,
++	// not a glitch.
++	const IDLE_MS = 2000;
++	const BLINK_FRAME_MS = 130;
++
++	let eyesOpen = $state(true);
++
++	onMount(() => {
++		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
++
++		let timer: ReturnType<typeof setTimeout>;
++		const sequence = [IDLE_MS, BLINK_FRAME_MS, BLINK_FRAME_MS, BLINK_FRAME_MS];
++		let step = 0;
++
++		function tick() {
++			eyesOpen = step % 2 === 0;
++			timer = setTimeout(tick, sequence[step]);
++			step = (step + 1) % sequence.length;
++		}
++
++		timer = setTimeout(tick, sequence[step]);
++		step = (step + 1) % sequence.length;
++
++		return () => clearTimeout(timer);
++	});
++</script>
++
++<img class={className} src={eyesOpen ? mascotEopen : mascotEclosed} alt="" aria-hidden="true" />
+diff --git a/tools/ui/src/lib/components/app/misc/index.ts b/tools/ui/src/lib/components/app/misc/index.ts
+index b550ae66a..fb29e15c2 100644
+--- a/tools/ui/src/lib/components/app/misc/index.ts
++++ b/tools/ui/src/lib/components/app/misc/index.ts
+@@ -55,7 +55,15 @@ export { default as CodeBlockActions } from './CodeBlockActions.svelte';
+ /**
+  * **Logo** - Application brand mark
+  *
+- * Inline SVG of the application logo. Accepts styling via the standard
+- * `class` and `style` props and inherits color via `currentColor`.
++ * Inline SVG of the application logo (fixed blue gradient gem, eyes open).
++ * Accepts styling via the standard `class` and `style` props.
+  */
+ export { default as Logo } from './Logo.svelte';
++
++/**
++ * **Mascot** - Animated brand mark for the empty-chat greeting
++ *
++ * Larger version of the logo gem that blinks on a loop: idle, then two
++ * quick blinks. Rendered only above the "Hello there" greeting.
++ */
++export { default as Mascot } from './Mascot.svelte';
+diff --git a/tools/ui/src/lib/components/app/models/ModelsSelectorOption.svelte b/tools/ui/src/lib/components/app/models/ModelsSelectorOption.svelte
+index 981111e20..d61842d8c 100644
+--- a/tools/ui/src/lib/components/app/models/ModelsSelectorOption.svelte
++++ b/tools/ui/src/lib/components/app/models/ModelsSelectorOption.svelte
+@@ -135,7 +135,7 @@
+ 						icon={RotateCw}
+ 						tooltip="Retry loading model"
+ 						class="h-3 w-3 text-red-500 hover:text-foreground"
+-						onclick={() => modelsStore.loadModel(option.model)}
++						onclick={() => onSelect(option.id)}
+ 						stopPropagationOnClick
+ 					/>
+ 				</div>
+@@ -188,7 +188,7 @@
+ 						icon={Power}
+ 						tooltip="Load model"
+ 						class="h-3 w-3 [@media(pointer:coarse)]:text-muted-foreground"
+-						onclick={() => modelsStore.loadModel(option.model)}
++						onclick={() => onSelect(option.id)}
+ 						stopPropagationOnClick
+ 					/>
+ 				</div>
+diff --git a/tools/ui/src/lib/components/app/server/ServerErrorSplash.svelte b/tools/ui/src/lib/components/app/server/ServerErrorSplash.svelte
+index 4da0d1ddf..a55811a17 100644
+--- a/tools/ui/src/lib/components/app/server/ServerErrorSplash.svelte
++++ b/tools/ui/src/lib/components/app/server/ServerErrorSplash.svelte
+@@ -7,7 +7,7 @@
+ 	import Label from '$lib/components/ui/label/label.svelte';
+ 	import { serverStore, serverLoading } from '$lib/stores/server.svelte';
+ 	import { config, settingsStore } from '$lib/stores/settings.svelte';
+-	import { SETTINGS_KEYS } from '$lib/constants';
++	import { SETTINGS_KEYS, SERVER_COMMAND } from '$lib/constants';
+ 	import { ROUTES } from '$lib/constants/routes';
+ 	import { fade, fly, scale } from 'svelte/transition';
+ 	import { KeyboardKey } from '$lib/enums';
+@@ -258,24 +258,23 @@
+ 
+ 					<div class="mt-2 space-y-3 text-xs text-muted-foreground">
+ 						<div class="space-y-2">
+-							<p class="mb-4 font-medium">Start the llama-server:</p>
++							<p class="mb-4 font-medium">Start LLapis:</p>
+ 
+ 							<div class="rounded bg-muted/50 px-2 py-1 font-mono text-xs">
+-								<p>llama-server -hf ggml-org/gemma-3-4b-it-GGUF</p>
++								<p>{SERVER_COMMAND}</p>
+ 							</div>
+ 
+-							<p>or</p>
+-
+-							<div class="rounded bg-muted/50 px-2 py-1 font-mono text-xs">
+-								<p class="mt-1">llama-server -m locally-stored-model.gguf</p>
+-							</div>
++							<p>then reload this page.</p>
+ 						</div>
+ 						<ul class="list-disc space-y-1 pl-4">
+-							<li>Check that the server is accessible at the correct URL</li>
++							<li>LLapis lives in its terminal window: if that was closed, it has ended</li>
+ 
+-							<li>Verify your network connection</li>
++							<li>
++								If it is still starting, the model takes a few seconds to load &mdash; the
++								terminal says when it is ready
++							</li>
+ 
+-							<li>Check server logs for any error messages</li>
++							<li>The engine's messages are in <code>%LOCALAPPDATA%\llapis\engine.log</code></li>
+ 						</ul>
+ 					</div>
+ 				</details>
+diff --git a/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsAgentsTab.svelte b/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsAgentsTab.svelte
+new file mode 100644
+index 000000000..98e00be5b
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsAgentsTab.svelte
+@@ -0,0 +1,40 @@
++<script lang="ts">
++	// The configuration an agent needs to use LLapis (GET ./agents), to be copied: LLapis does not write other programs' files.
++	import { onMount } from 'svelte';
++	import { Button } from '$lib/components/ui/button';
++	import { copyToClipboard } from '$lib/utils';
++
++	let pi = $state('');
++	let failure = $state('');
++
++	onMount(async () => {
++		try {
++			const r = await fetch('./agents', { cache: 'no-store' });
++			if (!r.ok) throw new Error();
++			pi = (await r.json()).pi;
++		} catch {
++			failure = 'LLapis does not answer.';
++		}
++	});
++</script>
++
++<div class="min-w-0 space-y-4 text-sm" data-testid="settings-agents">
++	{#if pi}
++		<div>
++			<p class="font-medium">Pi</p>
++			<p class="text-muted-foreground">
++				Paste this into <code>~/.pi/agent/models.json</code>. If the file has other providers, add only the
++				<code>"llapis"</code> entry to them. Then choose the model with <code>/model</code> in Pi.
++			</p>
++		</div>
++		<pre class="overflow-x-auto rounded-md border border-border/40 bg-muted/40 p-3 text-xs">{pi}</pre>
++		<Button variant="outline" onclick={() => copyToClipboard(pi)}>Copy</Button>
++		<p class="text-muted-foreground">
++			Other programs that speak OpenAI's API need only the address in <code>baseUrl</code>; any key and any model
++			name will do. For an agent's long work, a context of 65,536 tokens is better: see Engine.
++		</p>
++	{/if}
++	{#if failure}
++		<p class="text-destructive" role="alert">{failure}</p>
++	{/if}
++</div>
+diff --git a/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsChat.svelte b/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsChat.svelte
+index 41105baa5..2e78e7ded 100644
+--- a/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsChat.svelte
++++ b/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsChat.svelte
+@@ -1,10 +1,12 @@
+ <script lang="ts">
+ 	import {
++		SettingsAgentsTab,
+ 		SettingsChatDesktopSidebar,
+ 		SettingsChatFields,
+ 		SettingsChatImportExportTab,
+ 		SettingsChatMobileHeader,
+ 		SettingsChatToolsTab,
++		SettingsEngineTab,
+ 		SettingsFooter
+ 	} from '$lib/components/app/settings';
+ 	import { config, settingsStore } from '$lib/stores/settings.svelte';
+@@ -35,7 +37,7 @@
+ 	let { initialSection, getSectionHref }: Props = $props();
+ 
+ 	let activeSlug = $derived(
+-		initialSection ?? (page.params as Record<string, string | undefined>).section ?? 'general'
++		initialSection ?? (page.params as Record<string, string | undefined>).section ?? 'engine'
+ 	);
+ 
+ 	let currentSection = $derived(
+@@ -124,6 +126,12 @@
+ 		handleConfigChange,
+ 		handleThemeChange
+ 	});
++
++	/** Kept by LLapis, with a button of their own. */
++	let ofLlapis = $derived(
++		currentSection.title === SETTINGS_SECTION_TITLES.ENGINE ||
++			currentSection.title === SETTINGS_SECTION_TITLES.AGENTS
++	);
+ </script>
+ 
+ <div class="mx-auto flex h-full w-full flex-col md:pl-8" in:fade={{ duration: 150 }}>
+@@ -143,7 +151,7 @@
+ 			bind:this={mobileHeader}
+ 		/>
+ 
+-		<div class="mx-auto max-w-3xl flex-1">
++		<div class="mx-auto w-full max-w-3xl min-w-0 flex-1">
+ 			<div class="space-y-6 p-4 md:p-6 md:pt-28">
+ 				<div class="grid">
+ 					<div class="mb-6 flex items-center gap-2 border-b border-border/30 pb-6 md:flex">
+@@ -151,7 +159,11 @@
+ 						<h3 class="text-lg font-semibold">{currentSection.title}</h3>
+ 					</div>
+ 
+-					{#if currentSection.title === SETTINGS_SECTION_TITLES.TOOLS}
++					{#if currentSection.title === SETTINGS_SECTION_TITLES.ENGINE}
++						<SettingsEngineTab />
++					{:else if currentSection.title === SETTINGS_SECTION_TITLES.AGENTS}
++						<SettingsAgentsTab />
++					{:else if currentSection.title === SETTINGS_SECTION_TITLES.TOOLS}
+ 						<SettingsChatToolsTab />
+ 					{:else if currentSection.title === SETTINGS_SECTION_TITLES.IMPORT_EXPORT}
+ 						<SettingsChatImportExportTab />
+@@ -176,12 +188,16 @@
+ 					{/if}
+ 				</div>
+ 
+-				<div class="mt-8 border-t border-border/30 pt-6">
+-					<p class="text-xs text-muted-foreground">Settings are saved in browser's localStorage</p>
+-				</div>
++				{#if !ofLlapis}
++					<div class="mt-8 border-t border-border/30 pt-6">
++						<p class="text-xs text-muted-foreground">Settings are saved in browser's localStorage</p>
++					</div>
++				{/if}
+ 			</div>
+ 
+-			<SettingsFooter onReset={handleReset} onSave={handleSave} />
++			{#if !ofLlapis}
++				<SettingsFooter onReset={handleReset} onSave={handleSave} />
++			{/if}
+ 		</div>
+ 	</div>
+ </div>
+diff --git a/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsEngineTab.svelte b/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsEngineTab.svelte
+new file mode 100644
+index 000000000..be9542915
+--- /dev/null
++++ b/tools/ui/src/lib/components/app/settings/SettingsChat/SettingsEngineTab.svelte
+@@ -0,0 +1,122 @@
++<script lang="ts">
++	// The engine's memory and context, kept by LLapis in its settings file. A change starts the engine again.
++	import { onMount } from 'svelte';
++	import { Button } from '$lib/components/ui/button';
++	import EngineSizes from '$lib/components/app/engine/EngineSizes.svelte';
++	import {
++		chooseModel,
++		engineSettings,
++		engineStore,
++		startEngine,
++		type EngineSettings
++	} from '$lib/stores/engine.svelte';
++
++	let now = $state<EngineSettings | null>(null);
++	let ram = $state(0);
++	let vram = $state(0);
++	let context = $state(0);
++	let busy = $state(false);
++	let asking = $state(false); // Windows' window is open, then the engine starts from the folder
++	let failure = $state('');
++	let done = $state(false);
++
++	let changed = $derived(
++		now !== null &&
++			(Number(ram) !== now.ram_gib ||
++				Number(vram) !== now.vram_gib ||
++				Number(context) !== now.max_context)
++	);
++
++	async function load() {
++		now = await engineSettings();
++		ram = now.ram_gib;
++		vram = now.vram_gib;
++		context = now.max_context;
++	}
++
++	async function apply() {
++		busy = true;
++		failure = '';
++		done = false;
++		try {
++			await startEngine(Number(ram), Number(vram), Number(context));
++			await load();
++			done = true;
++		} catch (e) {
++			failure = (e as Error).message;
++		}
++		busy = false;
++	}
++
++	async function browse() {
++		busy = asking = true;
++		failure = '';
++		done = false;
++		try {
++			const before = now?.model.folder;
++			now = await chooseModel();
++			done = now.model.folder !== before;
++		} catch (e) {
++			failure = (e as Error).message;
++		}
++		busy = asking = false;
++	}
++
++	async function propose(c: number) {
++		const fresh = await engineSettings(c).catch(() => null);
++		if (fresh && now && Number(context) === c) now.proposals = fresh.proposals;
++	}
++
++	onMount(() => {
++		load().catch((e: Error) => (failure = e.message));
++	});
++</script>
++
++<div class="min-w-0 space-y-6 text-sm" data-testid="settings-engine">
++	{#if now}
++		<div class="flex items-start justify-between gap-4">
++			<div class="min-w-0">
++				<p class="font-medium">Model</p>
++				<p>{now.model.name}</p>
++				<p class="break-all text-xs text-muted-foreground">{now.model.folder}</p>
++			</div>
++			<Button
++				variant="outline"
++				onclick={browse}
++				disabled={busy}
++				data-testid="settings-engine-model"
++			>
++				{#if !asking}
++					Change
++				{:else if engineStore.now?.state === 'starting'}
++					The engine is starting…
++				{:else}
++					Choose it in the window…
++				{/if}
++			</Button>
++		</div>
++
++		<EngineSizes {now} bind:ram bind:vram bind:context disabled={busy} oncontext={propose} />
++
++		<div class="flex flex-wrap items-center gap-3">
++			<Button onclick={apply} disabled={!changed || busy} data-testid="settings-engine-apply">
++				{busy && !asking ? 'The engine is starting…' : 'Apply and restart the engine'}
++			</Button>
++			<span class="text-muted-foreground">
++				{#if done}
++					Done: the engine has these.
++				{:else}
++					It takes some seconds. Conversations stay; the next message reads its own again.
++				{/if}
++			</span>
++		</div>
++	{/if}
++
++	{#if failure}
++		<p class="text-destructive" role="alert">{failure}</p>
++	{/if}
++
++	{#if now}
++		<p class="text-xs text-muted-foreground">Kept in <code class="break-all">{now.file}</code></p>
++	{/if}
++</div>
+diff --git a/tools/ui/src/lib/components/app/settings/index.ts b/tools/ui/src/lib/components/app/settings/index.ts
+index 63f9651df..063a372ff 100644
+--- a/tools/ui/src/lib/components/app/settings/index.ts
++++ b/tools/ui/src/lib/components/app/settings/index.ts
+@@ -41,6 +41,10 @@ export { default as SettingsGroup } from './SettingsGroup.svelte';
+  */
+ export { default as SettingsFooter } from './SettingsFooter.svelte';
+ 
++/** The engine's memory and context, and the configuration for agents: both are LLapis' own, not the browser's. */
++export { default as SettingsEngineTab } from './SettingsChat/SettingsEngineTab.svelte';
++export { default as SettingsAgentsTab } from './SettingsChat/SettingsAgentsTab.svelte';
++
+ /**
+  * Settings Import/Export panel.
+  * Provides UI for importing and exporting chat conversations.
+diff --git a/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-content.svelte b/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-content.svelte
+index c0bb2a34e..dd14134f6 100644
+--- a/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-content.svelte
++++ b/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-content.svelte
+@@ -22,7 +22,7 @@
+ 			'fixed z-[999999] grid w-full gap-4 border bg-background p-6 shadow-lg duration-200',
+ 			// Mobile: Bottom sheet behavior
+ 			'right-0 bottom-0 left-0 max-h-[100dvh] translate-x-0 translate-y-0 overflow-y-auto rounded-t-lg',
+-			'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:slide-out-to-bottom-full',
++			'data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none! data-[state=closed]:slide-out-to-bottom-full',
+ 			'data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:slide-in-from-bottom-full',
+ 			// Desktop: Centered dialog behavior
+ 			'sm:top-[50%] sm:right-auto sm:bottom-auto sm:left-[50%] sm:max-h-[100vh] sm:max-w-lg sm:translate-x-[-50%] sm:translate-y-[-50%] sm:rounded-lg',
+diff --git a/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-overlay.svelte b/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-overlay.svelte
+index b047dcf6c..94fcb5476 100644
+--- a/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-overlay.svelte
++++ b/tools/ui/src/lib/components/ui/alert-dialog/alert-dialog-overlay.svelte
+@@ -13,7 +13,7 @@
+ 	bind:ref
+ 	data-slot="alert-dialog-overlay"
+ 	class={cn(
+-		'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=open]:animate-in data-[state=open]:fade-in-0',
++		'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none! data-[state=open]:animate-in data-[state=open]:fade-in-0',
+ 		className
+ 	)}
+ 	{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/dialog/dialog-content.svelte b/tools/ui/src/lib/components/ui/dialog/dialog-content.svelte
+index 0e1b07c40..1d94e8d0e 100644
+--- a/tools/ui/src/lib/components/ui/dialog/dialog-content.svelte
++++ b/tools/ui/src/lib/components/ui/dialog/dialog-content.svelte
+@@ -25,7 +25,7 @@
+ 		bind:ref
+ 		data-slot="dialog-content"
+ 		class={cn(
+-			`fixed top-[50%] left-[50%] z-50 grid max-h-[100dvh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-lg border border-border/30 bg-background p-6 shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg md:max-h-[100vh]`,
++			`fixed top-[50%] left-[50%] z-50 grid max-h-[100dvh] w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto rounded-lg border border-border/30 bg-background p-6 shadow-lg duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none! data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg md:max-h-[100vh]`,
+ 			className
+ 		)}
+ 		{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/dialog/dialog-overlay.svelte b/tools/ui/src/lib/components/ui/dialog/dialog-overlay.svelte
+index a7803f903..a7a02e4dc 100644
+--- a/tools/ui/src/lib/components/ui/dialog/dialog-overlay.svelte
++++ b/tools/ui/src/lib/components/ui/dialog/dialog-overlay.svelte
+@@ -13,7 +13,7 @@
+ 	bind:ref
+ 	data-slot="dialog-overlay"
+ 	class={cn(
+-		'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=open]:animate-in data-[state=open]:fade-in-0',
++		'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none! data-[state=open]:animate-in data-[state=open]:fade-in-0',
+ 		className
+ 	)}
+ 	{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-content.svelte b/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-content.svelte
+index 0ca0d3964..87634ff02 100644
+--- a/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-content.svelte
++++ b/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-content.svelte
+@@ -19,7 +19,7 @@
+ 		data-slot="dropdown-menu-content"
+ 		{sideOffset}
+ 		class={cn(
+-			'z-50 max-h-(--bits-dropdown-menu-content-available-height) min-w-[8rem] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 dark:border-border/20',
++			'z-50 max-h-(--bits-dropdown-menu-content-available-height) min-w-[8rem] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:pointer-events-none! data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 dark:border-border/20',
+ 			className
+ 		)}
+ 		{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-sub-content.svelte b/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-sub-content.svelte
+index e26c51cdc..28e37f283 100644
+--- a/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-sub-content.svelte
++++ b/tools/ui/src/lib/components/ui/dropdown-menu/dropdown-menu-sub-content.svelte
+@@ -13,7 +13,7 @@
+ 	bind:ref
+ 	data-slot="dropdown-menu-sub-content"
+ 	class={cn(
+-		'z-50 max-h-(--bits-dropdown-menu-content-available-height) min-w-[8rem] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 dark:border-border/20',
++		'z-50 max-h-(--bits-dropdown-menu-content-available-height) min-w-[8rem] origin-(--bits-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-popover p-1.5 text-popover-foreground shadow-md outline-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:pointer-events-none! data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 dark:border-border/20',
+ 		className
+ 	)}
+ 	{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/popover/popover-content.svelte b/tools/ui/src/lib/components/ui/popover/popover-content.svelte
+index b46e928b1..470bf3573 100644
+--- a/tools/ui/src/lib/components/ui/popover/popover-content.svelte
++++ b/tools/ui/src/lib/components/ui/popover/popover-content.svelte
+@@ -29,7 +29,7 @@
+ 		{collisionPadding}
+ 		{avoidCollisions}
+ 		class={cn(
+-			'z-50 w-72 origin-(--bits-popover-content-transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-end-2 data-[side=right]:slide-in-from-start-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
++			'z-50 w-72 origin-(--bits-popover-content-transform-origin) rounded-md border bg-popover p-4 text-popover-foreground shadow-md outline-hidden data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-end-2 data-[side=right]:slide-in-from-start-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:pointer-events-none! data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+ 			className
+ 		)}
+ 		{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/select/select-content.svelte b/tools/ui/src/lib/components/ui/select/select-content.svelte
+index b54bc60c2..6b56c6436 100644
+--- a/tools/ui/src/lib/components/ui/select/select-content.svelte
++++ b/tools/ui/src/lib/components/ui/select/select-content.svelte
+@@ -93,7 +93,7 @@
+ 		{sideOffset}
+ 		data-slot="select-content"
+ 		class={cn(
+-			'relative z-[var(--layer-popover,1000000)] max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md data-[side=bottom]:translate-y-1 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:-translate-x-1 data-[side=left]:slide-in-from-right-2 data-[side=right]:translate-x-1 data-[side=right]:slide-in-from-left-2 data-[side=top]:-translate-y-1 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
++			'relative z-[var(--layer-popover,1000000)] max-h-(--bits-select-content-available-height) min-w-[8rem] origin-(--bits-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover text-popover-foreground shadow-md data-[side=bottom]:translate-y-1 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:-translate-x-1 data-[side=left]:slide-in-from-right-2 data-[side=right]:translate-x-1 data-[side=right]:slide-in-from-left-2 data-[side=top]:-translate-y-1 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:animate-out data-[state=closed]:pointer-events-none! data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95',
+ 			className
+ 		)}
+ 		{...restProps}
+diff --git a/tools/ui/src/lib/components/ui/sheet/sheet-content.svelte b/tools/ui/src/lib/components/ui/sheet/sheet-content.svelte
+index b616c469a..a59e0493b 100644
+--- a/tools/ui/src/lib/components/ui/sheet/sheet-content.svelte
++++ b/tools/ui/src/lib/components/ui/sheet/sheet-content.svelte
+@@ -1,7 +1,12 @@
+ <script lang="ts" module>
+ 	import { tv, type VariantProps } from 'tailwind-variants';
+ 	export const sheetVariants = tv({
+-		base: `border-border/30 dark:border-border/20 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards fixed z-50 flex flex-col gap-4 shadow-sm transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 ${PANEL_CLASSES}`,
++		// data-[state=closed]:pointer-events-none! — bits-ui unmounts the content only on
++		// animationend; when the exit animation never completes (tab throttled/backgrounded, e.g.
++		// the NATIVE FILE PICKER stealing focus at the exact moment an attachment item closes the
++		// sheet) the ghost stays mounted over the chat form and swallows every click ("add image
++		// button not working"). Closed state must never intercept pointer events.
++		base: `border-border/30 dark:border-border/20 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none! fixed z-50 flex flex-col gap-4 shadow-sm transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500 ${PANEL_CLASSES}`,
+ 		variants: {
+ 			side: {
+ 				top: 'data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 h-auto border-b',
+diff --git a/tools/ui/src/lib/components/ui/sheet/sheet-overlay.svelte b/tools/ui/src/lib/components/ui/sheet/sheet-overlay.svelte
+index f402d81aa..781964e75 100644
+--- a/tools/ui/src/lib/components/ui/sheet/sheet-overlay.svelte
++++ b/tools/ui/src/lib/components/ui/sheet/sheet-overlay.svelte
+@@ -13,7 +13,8 @@
+ 	bind:ref
+ 	data-slot="sheet-overlay"
+ 	class={cn(
+-		'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=open]:animate-in data-[state=open]:fade-in-0',
++		// closed state must never intercept pointer events (see sheet-content.svelte)
++		'fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:fill-mode-forwards data-[state=closed]:pointer-events-none! data-[state=open]:animate-in data-[state=open]:fade-in-0',
+ 		className
+ 	)}
+ 	{...restProps}
+diff --git a/tools/ui/src/lib/constants/app.ts b/tools/ui/src/lib/constants/app.ts
+index c598f480f..e43f9179e 100644
+--- a/tools/ui/src/lib/constants/app.ts
++++ b/tools/ui/src/lib/constants/app.ts
+@@ -1 +1,5 @@
+-export const APP_NAME = import.meta.env?.VITE_PUBLIC_APP_NAME || 'llama-ui';
++// LLapis: the product name, not the upstream tool name. This string is the
++// browser tab title, the PWA name and the "Error N - <app>" page, so leaving it as 'llama-ui'
++// meant the one surface a user looks at all day was branded as the vendored dependency.
++// VITE_PUBLIC_APP_NAME still overrides, so a stock build can put its own name back.
++export const APP_NAME = import.meta.env?.VITE_PUBLIC_APP_NAME || 'LLapis';
+diff --git a/tools/ui/src/lib/constants/cli-flags.ts b/tools/ui/src/lib/constants/cli-flags.ts
+index 4fbee8a36..7ad828ab3 100644
+--- a/tools/ui/src/lib/constants/cli-flags.ts
++++ b/tools/ui/src/lib/constants/cli-flags.ts
+@@ -1,6 +1,2 @@
+-export const CLI_FLAGS = {
+-	API_KEY: '--api-key',
+-	MCP_PROXY: '--ui-mcp-proxy',
+-	SLOTS: '--slots',
+-	TOOLS: '--tools'
+-} as const;
++/** The command that starts the server, for messages that tell the user to start one. */
++export const SERVER_COMMAND = 'llapis';
+diff --git a/tools/ui/src/lib/constants/routes.ts b/tools/ui/src/lib/constants/routes.ts
+index 1adf0a600..60f6905a4 100644
+--- a/tools/ui/src/lib/constants/routes.ts
++++ b/tools/ui/src/lib/constants/routes.ts
+@@ -2,6 +2,8 @@ export const NEW_CHAT_PARAM = 'new_chat';
+ 
+ /** Settings section slugs — used for routes and navigation. */
+ export const SETTINGS_SECTION_SLUGS = {
++	ENGINE: 'engine',
++	AGENTS: 'agents',
+ 	GENERAL: 'general',
+ 	DISPLAY: 'display',
+ 	SAMPLING: 'sampling',
+diff --git a/tools/ui/src/lib/constants/settings-registry.ts b/tools/ui/src/lib/constants/settings-registry.ts
+index 37161c8e3..7ee0fa4a4 100644
+--- a/tools/ui/src/lib/constants/settings-registry.ts
++++ b/tools/ui/src/lib/constants/settings-registry.ts
+@@ -2,6 +2,8 @@ import { ColorMode } from '$lib/enums/ui.enums';
+ import { SettingsFieldType } from '$lib/enums/settings.enums';
+ import { SyncableParameterType } from '$lib/enums';
+ import {
++	Bot,
++	Cpu,
+ 	Funnel,
+ 	AlertTriangle,
+ 	Code,
+@@ -23,13 +25,15 @@ import type {
+ 	SettingsSectionEntry,
+ 	SettingsSection
+ } from '$lib/types';
+-import { CLI_FLAGS, DEFAULT_MCP_CONFIG } from '$lib/constants';
++import { DEFAULT_MCP_CONFIG } from '$lib/constants';
+ import McpLogo from '$lib/components/app/mcp/McpLogo.svelte';
+ import { SETTINGS_KEYS } from './settings-keys';
+ import { ROUTES, SETTINGS_SECTION_SLUGS } from './routes';
+ import { TITLE_GENERATION } from './title-generation';
+ 
+ export const SETTINGS_SECTION_TITLES = {
++	ENGINE: 'Engine',
++	AGENTS: 'Agents',
+ 	GENERAL: 'General',
+ 	DISPLAY: 'Display',
+ 	SAMPLING: 'Sampling',
+@@ -41,6 +45,12 @@ export const SETTINGS_SECTION_TITLES = {
+ 	DEVELOPER: 'Developer'
+ } as const;
+ 
++/** What LLapis keeps, not the browser: first in the list. */
++const LLAPIS_SECTIONS: { title: SettingsSectionTitle; slug: string; icon: Component }[] = [
++	{ title: SETTINGS_SECTION_TITLES.ENGINE, slug: SETTINGS_SECTION_SLUGS.ENGINE, icon: Cpu },
++	{ title: SETTINGS_SECTION_TITLES.AGENTS, slug: SETTINGS_SECTION_SLUGS.AGENTS, icon: Bot }
++];
++
+ const STANDALONE_SECTIONS: { title: SettingsSectionTitle; slug: string; icon: Component }[] = [
+ 	{ title: SETTINGS_SECTION_TITLES.TOOLS, slug: SETTINGS_SECTION_SLUGS.TOOLS, icon: PencilRuler },
+ 	{
+@@ -75,7 +85,7 @@ const SETTINGS_REGISTRY: Record<string, SettingsSectionEntry> = {
+ 			{
+ 				key: SETTINGS_KEYS.API_KEY,
+ 				label: 'API Key',
+-				help: `Set the API Key if you are using <code> ${CLI_FLAGS.API_KEY} </code> option for the server.`,
++				help: 'LLapis serves 127.0.0.1 without an API key, so leave this empty. Fill it in only if you have pointed this page at some other server that requires one.',
+ 				defaultValue: '',
+ 				type: SettingsFieldType.INPUT,
+ 				section: SETTINGS_SECTION_SLUGS.GENERAL
+@@ -816,6 +826,7 @@ export type { SettingsSection } from '$lib/types';
+ 
+ /** Sidebar sections + field configs (as consumed by UI). */
+ export const SETTINGS_CHAT_SECTIONS: SettingsSection[] = [
++	...LLAPIS_SECTIONS,
+ 	...Object.values(SETTINGS_REGISTRY).map((section) => ({
+ 		title: section.title,
+ 		slug: section.slug,
+diff --git a/tools/ui/src/lib/constants/ui.ts b/tools/ui/src/lib/constants/ui.ts
+index f2d3e95e0..fd2e3d603 100644
+--- a/tools/ui/src/lib/constants/ui.ts
++++ b/tools/ui/src/lib/constants/ui.ts
+@@ -31,7 +31,7 @@ export const SIDEBAR_ACTIONS_ITEMS: DesktopIconStripItem[] = [
+ 	{
+ 		icon: Settings,
+ 		tooltip: 'Settings',
+-		route: `${ROUTES.SETTINGS}/general`,
++		route: `${ROUTES.SETTINGS}/engine`,
+ 		activeUrlIncludes: '#/settings'
+ 	}
+ ];
+diff --git a/tools/ui/src/lib/hooks/use-tools-panel.svelte.ts b/tools/ui/src/lib/hooks/use-tools-panel.svelte.ts
+index 9f99d91d9..631784eaf 100644
+--- a/tools/ui/src/lib/hooks/use-tools-panel.svelte.ts
++++ b/tools/ui/src/lib/hooks/use-tools-panel.svelte.ts
+@@ -1,4 +1,3 @@
+-import { CLI_FLAGS } from '$lib/constants';
+ import { SvelteSet } from 'svelte/reactivity';
+ import { ToolSource } from '$lib/enums';
+ import { conversationsStore } from '$lib/stores/conversations.svelte';
+@@ -45,13 +44,9 @@ export function useToolsPanel(): UseToolsPanelReturn {
+ 	const noToolsInfoMessage = $derived.by(() => {
+ 		if (toolsStore.loading) return null;
+ 		if (toolsStore.toolGroups.length > 0) return null;
+-		// Tools endpoint is unreachable (404) — server started without --tools
+-		if (toolsStore.isToolsEndpointUnreachable) {
+-			return `To enable Built-In Tools you need to run llama-server with ${CLI_FLAGS.TOOLS} all or ${CLI_FLAGS.TOOLS} <name> flag. To see MCP Tools you need to add / enable MCP Server(s).`;
+-		}
+ 		// Other errors — return null so UI shows "Failed to load tools"
+ 		if (toolsStore.error) return null;
+-		return `To enable Built-In Tools you need to run llama-server with ${CLI_FLAGS.TOOLS} all or ${CLI_FLAGS.TOOLS} <name> flag. To see MCP Tools you need to add / enable MCP Server(s).`;
++		return 'LLapis has no built-in tools: they come from the MCP servers you add and enable.';
+ 	});
+ 
+ 	function isGroupChecked(group: ToolGroup): boolean {
+diff --git a/tools/ui/src/lib/services/chat.service.ts b/tools/ui/src/lib/services/chat.service.ts
+index 7dfee3773..a924f13a6 100644
+--- a/tools/ui/src/lib/services/chat.service.ts
++++ b/tools/ui/src/lib/services/chat.service.ts
+@@ -745,6 +745,7 @@ export class ChatService {
+ 		let aggregatedToolCalls: ApiChatCompletionToolCall[] = [];
+ 		let lastTimings: ChatMessageTimings | undefined;
+ 		let streamFinished = false;
++		let streamError: Error | undefined;
+ 		let modelEmitted = false;
+ 		let idEmitted = false;
+ 		let toolCallIndexOffset = 0;
+@@ -868,6 +869,11 @@ export class ChatService {
+ 
+ 							try {
+ 								const parsed: ApiChatCompletionStreamChunk = JSON.parse(data);
++								// the answer cannot go on: the server says why, in place of a chunk
++								if (parsed.error) {
++									streamError = new Error(parsed.error.message || 'The answer could not finish');
++									break;
++								}
+ 								const choice = parsed.choices?.[0];
+ 								const content = choice?.delta?.content;
+ 								const reasoningContent = choice?.delta?.reasoning_content;
+@@ -919,11 +925,16 @@ export class ChatService {
+ 					}
+ 
+ 					if (abortSignal?.aborted) break;
+-					if (streamFinished) break;
++					if (streamFinished || streamError) break;
+ 				}
+ 
+ 				// inner reader done, decide whether to try a resume
+ 				if (abortSignal?.aborted) break;
++				if (streamError) {
++					if (conversationId) ChatService.clearStreamState(conversationId);
++					onError?.(streamError);
++					break;
++				}
+ 				if (streamFinished) break;
+ 				if (!conversationId) break;
+ 
+diff --git a/tools/ui/src/lib/stores/engine.svelte.ts b/tools/ui/src/lib/stores/engine.svelte.ts
+new file mode 100644
+index 000000000..50dfa2d67
+--- /dev/null
++++ b/tools/ui/src/lib/stores/engine.svelte.ts
+@@ -0,0 +1,134 @@
++// What LLapis says of its engine (GET ./engine) and of what can be chosen for it (./settings, ./model).
++
++export interface EngineMemory {
++	set: number; // GiB the engine occupies in all, chosen by the user; 0: it is not running
++	experts: number; // of them for the experts
++	used: number | null; // GiB in use on this computer, every program included
++	total: number | null;
++}
++
++export interface EngineState {
++	/** The first three only while `context` is 0: the engine has not started yet. */
++	state: 'choosing' | 'starting' | 'failed' | 'idle' | 'reading' | 'generating' | 'unloaded';
++	why?: string; // failed: the reason
++	loaded?: number; // starting: 0..1
++	model: string;
++	context: number;
++	read: number | null; // 0..1, the part of the prompt that is read
++	tok_s: number | null;
++	last_tok_s: number | null;
++	vram: EngineMemory;
++	ram: EngineMemory;
++	found: { vram: number; ram: number; ssd: number } | null; // the last answer's experts, by where they were
++}
++
++export interface Sizes {
++	name: string;
++	ram_gib: number;
++	vram_gib: number;
++}
++
++export interface EngineSettings {
++	ram_gib: number; // 0: never chosen
++	vram_gib: number;
++	max_context: number;
++	file: string;
++	ram_free: number | null; // what the engine could have, its own included
++	vram_free: number | null;
++	proposals: Sizes[];
++	most: Sizes;
++	least: Sizes;
++	model: {
++		name: string;
++		folder: string;
++		fault: string;
++		where: string;
++		own_folder: string;
++		files: string[];
++	};
++	pc: { kind: 'good' | 'slow' | 'no'; what: string; advice: string }[];
++}
++
++const POLL_MS = 1000;
++const POLL_STARTING_MS = 300;
++const LOST_AFTER = 3; // polls in a row without an answer
++
++class EngineStore {
++	now = $state<EngineState | null>(null);
++	private failed = $state(0);
++	private wasReady = $state(false);
++
++	/** Nobody answers: LLapis was closed. */
++	get lost(): boolean {
++		return this.failed >= LOST_AFTER;
++	}
++
++	/** There is an engine to talk to. One that is starting again after it was there keeps the chat on the screen. */
++	get ready(): boolean {
++		if (!this.now) return false;
++		return this.now.context > 0 || (this.wasReady && this.now.state === 'starting');
++	}
++
++	/** Asks for as long as the page is there and visible. */
++	watch(): () => void {
++		let timer: ReturnType<typeof setTimeout> | undefined;
++		let ended = false;
++
++		const poll = async () => {
++			if (document.visibilityState === 'visible') {
++				try {
++					const r = await fetch('./engine', { cache: 'no-store' });
++					if (!r.ok) throw new Error();
++					this.now = (await r.json()) as EngineState;
++					this.failed = 0;
++					if (this.now.context > 0) this.wasReady = true;
++				} catch {
++					this.failed++;
++				}
++			}
++			if (!ended)
++				timer = setTimeout(poll, this.now?.state === 'starting' ? POLL_STARTING_MS : POLL_MS);
++		};
++
++		void poll();
++		return () => {
++			ended = true;
++			clearTimeout(timer);
++		};
++	}
++}
++
++export const engineStore = new EngineStore();
++
++async function ask(path: string, body?: object): Promise<Response> {
++	const sent = body && {
++		method: 'POST',
++		headers: { 'Content-Type': 'application/json' },
++		body: JSON.stringify(body)
++	};
++	const r = await fetch(path, { cache: 'no-store', ...sent }).catch(() => null);
++	if (!r) throw new Error('LLapis does not answer.');
++	if (!r.ok)
++		throw new Error((await r.json().catch(() => null))?.error?.message ?? 'It was refused.');
++	return r;
++}
++
++/** The sizes proposed depend on the context. */
++export async function engineSettings(context?: number): Promise<EngineSettings> {
++	return (await ask(`./settings${context ? `?context=${context}` : ''}`)).json();
++}
++
++/** Looks for the model in the folder; without one, Windows' own window asks for it. An engine that runs starts again from there. */
++export async function chooseModel(folder?: string): Promise<EngineSettings> {
++	return (await ask('./model', folder ? { folder } : {})).json();
++}
++
++/** Starts the engine with these, again if it is there. once: they are not kept. Throws the reason if it does not start. */
++export async function startEngine(
++	ram: number,
++	vram: number,
++	context: number,
++	once = false
++): Promise<void> {
++	await ask('./settings', { ram_gib: ram, vram_gib: vram, max_context: context, once });
++}
+diff --git a/tools/ui/src/lib/types/api.d.ts b/tools/ui/src/lib/types/api.d.ts
+index ec695ac61..26d58cda1 100644
+--- a/tools/ui/src/lib/types/api.d.ts
++++ b/tools/ui/src/lib/types/api.d.ts
+@@ -317,6 +317,7 @@ export interface ApiChatCompletionToolCall extends ApiChatCompletionToolCallDelt
+ }
+ 
+ export interface ApiChatCompletionStreamChunk {
++	error?: { message?: string };
+ 	id?: string;
+ 	object?: string;
+ 	model?: string;
+diff --git a/tools/ui/src/lib/utils/heic-to-jpeg.ts b/tools/ui/src/lib/utils/heic-to-jpeg.ts
+index 4ccb992a3..605b29138 100644
+--- a/tools/ui/src/lib/utils/heic-to-jpeg.ts
++++ b/tools/ui/src/lib/utils/heic-to-jpeg.ts
+@@ -1,47 +1,20 @@
+ import { MimeTypeImage } from '$lib/enums';
+ import { HEIC_JPEG_QUALITY } from '$lib/constants/image-size';
+ 
+-// heic requires a relatively large decoder, in order to reduce primary bundle size
+-// we lazily load this decoder from a CDN when needed, and cache it for future conversions
+-const HEIC_TO_CDN_URL = 'https://cdn.jsdelivr.net/npm/heic-to@1.5.2/dist/heic-to.js';
+-
+-interface HeicToModule {
+-	heicTo(args: { blob: Blob; type: string; quality?: number }): Promise<Blob>;
+-}
+-
+-let modulePromise: Promise<HeicToModule> | null = null;
+-
+-/**
+- * Lazily load the heic-to decoder from the CDN and cache it
+- * @returns Promise resolving to the heic-to module
+- */
+-function getHeicTo(): Promise<HeicToModule> {
+-	if (!modulePromise) {
+-		modulePromise = import(/* @vite-ignore */ HEIC_TO_CDN_URL) as Promise<HeicToModule>;
+-	}
+-
+-	return modulePromise;
+-}
+-
+-/**
+- * Convert a HEIC/HEIF file to a compressed JPEG data URL
+- * @param file - The HEIC/HEIF file to convert
+- * @returns Promise resolving to JPEG data URL
+- */
+-export async function heicFileToJpegDataURL(file: File | Blob): Promise<string> {
+-	const { heicTo } = await getHeicTo();
+-	const jpegBlob = await heicTo({
+-		blob: file,
+-		type: MimeTypeImage.JPEG,
+-		quality: HEIC_JPEG_QUALITY
+-	});
+-
+-	return new Promise((resolve, reject) => {
+-		const reader = new FileReader();
+-		reader.onload = () => resolve(reader.result as string);
+-		reader.onerror = () => reject(reader.error);
+-		reader.readAsDataURL(jpegBlob);
+-	});
++// Upstream converts HEIC/HEIF by lazily importing a decoder from cdn.jsdelivr.net the first
++// time one is dropped in. That is the only outgoing request the bundle could make on its own,
++// and it would fire without the user ever choosing to go online -- so LLapis does not ship it.
++// A HEIC image is refused with a message that says what to do instead.
++//
++// Vendoring the decoder would be the other answer: it is ~1 MB of wasm+js, and nothing else in
++// the product needs it. If HEIC support is wanted later, vendor it into ui-dist rather than
++// restoring the fetch.
++export async function heicFileToJpegDataURL(_file: File | Blob): Promise<string> {
++	void HEIC_JPEG_QUALITY;
++	throw new Error(
++		'HEIC/HEIF images are not supported: converting one needs a decoder LLapis does not ship, ' +
++			'and it will not download one. Save the image as JPEG or PNG and attach that instead.'
++	);
+ }
+ 
+ /**
+diff --git a/tools/ui/src/routes/(chat)/+layout.svelte b/tools/ui/src/routes/(chat)/+layout.svelte
+index 37aa03582..0dd6d2cc9 100644
+--- a/tools/ui/src/routes/(chat)/+layout.svelte
++++ b/tools/ui/src/routes/(chat)/+layout.svelte
+@@ -1,12 +1,14 @@
+ <script lang="ts">
+ 	import { page } from '$app/state';
+ 	import { ChatScreen } from '$lib/components/app';
++	import EngineStrip from '$lib/components/app/engine/EngineStrip.svelte';
+ 
+ 	let { children } = $props();
+ 
+ 	let showCenteredEmpty = $derived(!page.params.id);
+ </script>
+ 
++<EngineStrip />
+ <ChatScreen {showCenteredEmpty} />
+ 
+ {@render children?.()}
+diff --git a/tools/ui/src/routes/+layout.svelte b/tools/ui/src/routes/+layout.svelte
+index 38848786e..0d8501e99 100644
+--- a/tools/ui/src/routes/+layout.svelte
++++ b/tools/ui/src/routes/+layout.svelte
+@@ -1,337 +1,20 @@
+ <script lang="ts">
++	// The chat, once there is an engine to talk to; until then what has to be chosen for it.
+ 	import '../app.css';
+-	import { base } from '$app/paths';
+-	import { browser } from '$app/environment';
+-	import { goto } from '$app/navigation';
+-	import { page } from '$app/state';
+-	import { untrack } from 'svelte';
+ 	import { onMount } from 'svelte';
+-
+-	import { SidebarNavigation, DialogConversationTitleUpdate } from '$lib/components/app';
+-	import { PwaMetaTags, PwaRefreshAlert } from '$lib/components/pwa';
+-	import { pwaAssetsHead } from 'virtual:pwa-assets/head';
+-
+-	import { chatStore } from '$lib/stores/chat.svelte';
+-	import { conversationsStore } from '$lib/stores/conversations.svelte';
+-	import * as Tooltip from '$lib/components/ui/tooltip';
+-	import { isRouterMode, serverStore } from '$lib/stores/server.svelte';
+-	import { config, settingsStore } from '$lib/stores/settings.svelte';
+ 	import { ModeWatcher } from 'mode-watcher';
+-	import { ROUTES } from '$lib/constants/routes';
+-	import { RouterService } from '$lib/services/router.service';
+-	import { Toaster } from 'svelte-sonner';
+-	import { modelsStore } from '$lib/stores/models.svelte';
+-	import { mcpStore } from '$lib/stores/mcp.svelte';
+-	import { TOOLTIP_DELAY_DURATION } from '$lib/constants';
+-	import { FAVICON_PATHS, FAVICON_SELECTORS } from '$lib/constants/pwa';
+-	import { useKeyboardShortcuts } from '$lib/hooks/use-keyboard-shortcuts.svelte';
+-	import { usePwa } from '$lib/hooks/use-pwa.svelte';
+-	import { conversations } from '$lib/stores/conversations.svelte';
+-	import { isMobile } from '$lib/stores/viewport.svelte';
+-	import { theme } from '$lib/stores/theme.svelte';
+-	import { buildInfoStore } from '$lib/stores/build-info.svelte';
+-
+-	import { SETTINGS_KEYS } from '$lib/constants';
++	import AppLayout from '$lib/components/app/AppLayout.svelte';
++	import EngineStart from '$lib/components/app/engine/EngineStart.svelte';
++	import { engineStore } from '$lib/stores/engine.svelte';
+ 
+ 	let { children } = $props();
+-	let innerHeight = $state<number | undefined>();
+-	let innerWidth = $state(browser ? window.innerWidth : 0);
+-
+-	let chatSidebar:
+-		| {
+-				activateSearchMode?: () => void;
+-				editActiveConversation?: () => void;
+-		  }
+-		| undefined = $state();
+-
+-	let showBuildVersion = $derived(config()[SETTINGS_KEYS.SHOW_BUILD_VERSION] as boolean);
+-
+-	let titleUpdateDialogOpen = $state(false);
+-	let titleUpdateCurrentTitle = $state('');
+-	let titleUpdateNewTitle = $state('');
+-	let titleUpdateResolve: ((value: boolean) => void) | null = null;
+-
+-	// Keep the hook object intact: destructuring needRefreshByStorage reads the getter once and freezes it
+-	const pwa = usePwa();
+-	const { needRefresh, updateServiceWorker } = pwa;
+-
+-	function updateFavicon() {
+-		const dark = theme.isSystemDark;
+-
+-		let icoLink = document.querySelector(FAVICON_SELECTORS.ICO_48X48) as HTMLLinkElement | null;
+-		if (icoLink) {
+-			icoLink.href = dark ? FAVICON_PATHS.ICO_DARK : FAVICON_PATHS.ICO_LIGHT;
+-		}
+-
+-		let svgLink = document.querySelector(FAVICON_SELECTORS.SVG_ANY) as HTMLLinkElement | null;
+-		if (svgLink) {
+-			svgLink.href = dark ? FAVICON_PATHS.SVG_DARK : FAVICON_PATHS.SVG_LIGHT;
+-		}
+-	}
+-
+-	function navigateToConversation(direction: -1 | 1) {
+-		const allConvs = conversations();
+-
+-		if (allConvs.length === 0) return;
+-
+-		const currentId = page.params.id;
+-
+-		if (!currentId) {
+-			goto(RouterService.chat(allConvs[direction === 1 ? 0 : allConvs.length - 1].id));
+-
+-			return;
+-		}
+-
+-		const idx = allConvs.findIndex((c) => c.id === currentId);
+-
+-		if (idx === -1) return;
+-
+-		const targetIdx = idx + direction;
+-
+-		if (targetIdx >= 0 && targetIdx < allConvs.length) {
+-			goto(RouterService.chat(allConvs[targetIdx].id));
+-		} else {
+-			goto(ROUTES.NEW_CHAT);
+-		}
+-	}
+-
+-	// Global keyboard shortcuts
+-	const { handleKeydown } = useKeyboardShortcuts({
+-		editActiveConversation: () => chatSidebar?.editActiveConversation?.(),
+-		navigateToPrevConversation: () => navigateToConversation(-1),
+-		navigateToNextConversation: () => navigateToConversation(1)
+-	});
+-
+-	function checkApiKey() {
+-		const apiKey = config().apiKey;
+-
+-		// No API key configured — server doesn't require auth, no need to validate.
+-		// This mirrors the early return in validateApiKey() to avoid redundant /props requests.
+-		if (!apiKey || apiKey.trim() === '') {
+-			return;
+-		}
+-
+-		untrack(() => {
+-			if (
+-				(page.route.id === '/(chat)' || page.route.id === '/(chat)/chat/[id]') &&
+-				page.status !== 401 &&
+-				page.status !== 403
+-			) {
+-				const headers: Record<string, string> = {
+-					'Content-Type': 'application/json',
+-					Authorization: `Bearer ${apiKey.trim()}`
+-				};
+-
+-				fetch(`${base}/props`, { headers })
+-					.then((response) => {
+-						if (response.status === 401 || response.status === 403) {
+-							window.location.reload();
+-						}
+-					})
+-					.catch((e) => {
+-						console.error('Error checking API key:', e);
+-					});
+-			}
+-		});
+-	}
+-
+-	function handleTitleUpdateCancel() {
+-		titleUpdateDialogOpen = false;
+-
+-		if (titleUpdateResolve) {
+-			titleUpdateResolve(false);
+-			titleUpdateResolve = null;
+-		}
+-	}
+-
+-	function handleTitleUpdateConfirm() {
+-		titleUpdateDialogOpen = false;
+-
+-		if (titleUpdateResolve) {
+-			titleUpdateResolve(true);
+-			titleUpdateResolve = null;
+-		}
+-	}
+-
+-	onMount(() => {
+-		updateFavicon();
+-		// snapshot of every backend running stream on first load, populates the sidebar spinners
+-		// so the user sees each conv that has a live inference, even ones not opened yet
+-		void chatStore.syncRemoteRunningStreams();
+-	});
+-
+-	// refresh that snapshot when the tab returns to the foreground, a stream may have advanced
+-	// or ended while it was hidden. snapshot only, no polling
+-	function handleVisibilityChange() {
+-		if (document.visibilityState !== 'visible') return;
+-		void chatStore.syncRemoteRunningStreams();
+-	}
+ 
+-	$effect(() => {
+-		void theme.isSystemDark;
+-
+-		updateFavicon();
+-	});
+-
+-	// Initialize server properties on app load (run once)
+-	$effect(() => {
+-		// Only fetch if we don't already have props
+-		if (!serverStore.props) {
+-			untrack(() => {
+-				serverStore.fetch();
+-			});
+-		}
+-	});
+-
+-	// Sync settings when server props are loaded
+-	$effect(() => {
+-		const serverProps = serverStore.props;
+-
+-		if (serverProps) {
+-			untrack(() => {
+-				settingsStore.syncWithServerDefaults();
+-			});
+-		}
+-	});
+-
+-	// Inject custom CSS at runtime through an action on the head style node
+-	// textContent keeps the value as text, never parsed as HTML
+-	function customCss(node: HTMLStyleElement) {
+-		$effect(() => {
+-			node.textContent = (config().customCss as string | undefined) ?? '';
+-		});
+-	}
+-
+-	// Fetch router models when in router mode (for status and modalities)
+-	// Wait for models to be loaded first, run only once
+-	let routerModelsFetched = false;
+-
+-	$effect(() => {
+-		const isRouter = isRouterMode();
+-		const modelsCount = modelsStore.models.length;
+-
+-		// Only fetch router models once when we have models loaded and in router mode
+-		if (isRouter && modelsCount > 0 && !routerModelsFetched) {
+-			routerModelsFetched = true;
+-
+-			untrack(() => {
+-				modelsStore.fetchRouterModels();
+-			});
+-		}
+-	});
+-
+-	// Live model status and load progress via the /models/sse feed (router mode)
+-	$effect(() => {
+-		if (!browser) return;
+-		if (!isRouterMode()) return;
+-
+-		untrack(() => {
+-			modelsStore.subscribeStatus();
+-		});
+-
+-		return () => {
+-			modelsStore.unsubscribeStatus();
+-		};
+-	});
+-
+-	// Background MCP server health checks on app load
+-	// Fetch enabled servers from settings and run health checks in background
+-	$effect(() => {
+-		if (!browser) return;
+-
+-		const mcpServers = mcpStore.getServers();
+-
+-		// Only run health checks if we have enabled servers with URLs
+-		const enabledServers = mcpServers.filter((s) => s.enabled && s.url.trim());
+-
+-		if (enabledServers.length > 0) {
+-			untrack(() => {
+-				// Run health checks in background (don't await)
+-				mcpStore.runHealthChecksForServers(enabledServers, false).catch((error) => {
+-					console.warn('[layout] MCP health checks failed:', error);
+-				});
+-			});
+-		}
+-	});
+-
+-	// Monitor API key changes and redirect to error page if removed or changed when required
+-	$effect(() => {
+-		checkApiKey();
+-	});
+-
+-	// Set up title update confirmation callback
+-	$effect(() => {
+-		conversationsStore.setTitleUpdateConfirmationCallback(
+-			async (currentTitle: string, newTitle: string) => {
+-				return new Promise<boolean>((resolve) => {
+-					titleUpdateCurrentTitle = currentTitle;
+-					titleUpdateNewTitle = newTitle;
+-					titleUpdateResolve = resolve;
+-					titleUpdateDialogOpen = true;
+-				});
+-			}
+-		);
+-	});
++	onMount(() => engineStore.watch());
+ </script>
+ 
+-<svelte:head>
+-	{#if pwaAssetsHead.themeColor}
+-		<meta name="theme-color" content={pwaAssetsHead.themeColor.content} />
+-	{/if}
+-
+-	{#if config().customCss}
+-		<style use:customCss></style>
+-	{/if}
+-
+-	{#each pwaAssetsHead.links as link (link.href)}
+-		<link {...link} />
+-	{/each}
+-
+-	<PwaMetaTags />
+-</svelte:head>
+-
+-<svelte:window onkeydown={handleKeydown} bind:innerHeight bind:innerWidth />
+-<svelte:document onvisibilitychange={handleVisibilityChange} />
+-
+-<Tooltip.Provider delayDuration={TOOLTIP_DELAY_DURATION}>
+-	<div class="flex flex-col md:flex-row">
+-		<SidebarNavigation
+-			onSearchClick={() => {
+-				if (isMobile.current) {
+-					goto(ROUTES.SEARCH);
+-				} else if (chatSidebar?.activateSearchMode) {
+-					chatSidebar.activateSearchMode();
+-				}
+-			}}
+-		/>
+-
+-		<div class="flex-1">
+-			{@render children?.()}
+-		</div>
+-	</div>
+-
++{#if engineStore.ready}
++	<AppLayout>{@render children?.()}</AppLayout>
++{:else if engineStore.now || engineStore.lost}
+ 	<ModeWatcher />
+-
+-	<Toaster richColors />
+-
+-	<DialogConversationTitleUpdate
+-		bind:open={titleUpdateDialogOpen}
+-		currentTitle={titleUpdateCurrentTitle}
+-		newTitle={titleUpdateNewTitle}
+-		onConfirm={handleTitleUpdateConfirm}
+-		onCancel={handleTitleUpdateCancel}
+-	/>
+-</Tooltip.Provider>
+-
+-<!-- PWA update prompt + version -->
+-<div class="fixed right-4 bottom-4 z-9999 flex flex-col items-end gap-1">
+-	{#if showBuildVersion && buildInfoStore.value}
+-		<span class="text-[10px] tabular-nums text-muted-foreground">{buildInfoStore.value}</span>
+-	{/if}
+-
+-	<PwaRefreshAlert
+-		needRefresh={$needRefresh || pwa.needRefreshByStorage}
+-		forceReload={pwa.needRefreshByStorage}
+-		{updateServiceWorker}
+-	/>
+-</div>
++	<EngineStart />
++{/if}
+diff --git a/tools/ui/src/routes/settings/[[section]]/+page.svelte b/tools/ui/src/routes/settings/[[section]]/+page.svelte
+index 90fe61070..276ad1a85 100644
+--- a/tools/ui/src/routes/settings/[[section]]/+page.svelte
++++ b/tools/ui/src/routes/settings/[[section]]/+page.svelte
+@@ -7,7 +7,7 @@
+ 
+ 	afterNavigate(() => {
+ 		if (!page.params.section) {
+-			replaceState(RouterService.settings(SETTINGS_SECTION_SLUGS.GENERAL), {});
++			replaceState(RouterService.settings(SETTINGS_SECTION_SLUGS.ENGINE), {});
+ 		}
+ 	});
+ </script>
+diff --git a/tools/ui/static/favicon-dark.svg b/tools/ui/static/favicon-dark.svg
+new file mode 100644
+index 000000000..21b043b32
+--- /dev/null
++++ b/tools/ui/static/favicon-dark.svg
+@@ -0,0 +1,13 @@
++<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(2 2) scale(0.96)">
++    <defs>
++        <linearGradient id="llapisLogoGrad" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
++            <stop offset="0%" stop-color="#182b8f"/>
++            <stop offset="100%" stop-color="#3f9dff"/>
++        </linearGradient>
++    </defs>
++    <path d="M18 10H74L90 26V82C90 86.4183 86.4183 90 82 90H18C13.5817 90 10 86.4183 10 82V18C10 13.5817 13.5817 10 18 10Z" fill="url(#llapisLogoGrad)"/>
++    <rect x="32" y="29" width="7" height="34" rx="3.5" fill="#ffffff"/>
++    <rect x="44" y="50" width="11" height="13" rx="5.5" fill="#b9c9fb"/>
++    <rect x="60" y="29" width="7" height="34" rx="3.5" fill="#ffffff"/>
++    <rect x="72" y="50" width="11" height="13" rx="5.5" fill="#b9c9fb"/>
++</g></svg>
+diff --git a/tools/ui/static/favicon.svg b/tools/ui/static/favicon.svg
+new file mode 100644
+index 000000000..21b043b32
+--- /dev/null
++++ b/tools/ui/static/favicon.svg
+@@ -0,0 +1,13 @@
++<svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(2 2) scale(0.96)">
++    <defs>
++        <linearGradient id="llapisLogoGrad" x1="10" y1="10" x2="90" y2="90" gradientUnits="userSpaceOnUse">
++            <stop offset="0%" stop-color="#182b8f"/>
++            <stop offset="100%" stop-color="#3f9dff"/>
++        </linearGradient>
++    </defs>
++    <path d="M18 10H74L90 26V82C90 86.4183 86.4183 90 82 90H18C13.5817 90 10 86.4183 10 82V18C10 13.5817 13.5817 10 18 10Z" fill="url(#llapisLogoGrad)"/>
++    <rect x="32" y="29" width="7" height="34" rx="3.5" fill="#ffffff"/>
++    <rect x="44" y="50" width="11" height="13" rx="5.5" fill="#b9c9fb"/>
++    <rect x="60" y="29" width="7" height="34" rx="3.5" fill="#ffffff"/>
++    <rect x="72" y="50" width="11" height="13" rx="5.5" fill="#b9c9fb"/>
++</g></svg>
+diff --git a/tools/ui/vite.config.ts b/tools/ui/vite.config.ts
+index fbb7dc4c3..8e161fbb8 100644
+--- a/tools/ui/vite.config.ts
++++ b/tools/ui/vite.config.ts
+@@ -1,16 +1,13 @@
+ import tailwindcss from '@tailwindcss/vite';
+ import { sveltekit } from '@sveltejs/kit/vite';
+-import { SvelteKitPWA } from '@vite-pwa/sveltekit';
+ import { dirname, resolve } from 'path';
+ import { fileURLToPath } from 'url';
+ 
+ import { defineConfig, searchForWorkspaceRoot } from 'vite';
+ import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
+-import { splashScreenPlugin } from './scripts/vite-plugin-splash-screen';
+ import { buildInfoPlugin } from './scripts/vite-plugin-build-info';
+ import { relativizeBasePlugin } from './scripts/vite-plugin-relativize-base';
+ import { playwright } from '@vitest/browser-playwright';
+-import { SVELTEKIT_PWA_OPTIONS } from './src/lib/constants/pwa';
+ 
+ const __dirname = dirname(fileURLToPath(import.meta.url));
+ 
+@@ -43,8 +40,6 @@ export default defineConfig({
+ 	plugins: [
+ 		tailwindcss(),
+ 		sveltekit(),
+-		SvelteKitPWA(SVELTEKIT_PWA_OPTIONS),
+-		splashScreenPlugin(),
+ 		buildInfoPlugin(),
+ 		relativizeBasePlugin()
+ 	],

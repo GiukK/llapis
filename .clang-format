@@ -1,0 +1,13 @@
+BasedOnStyle: Google
+ColumnLimit: 100
+IndentWidth: 4
+AccessModifierOffset: -4
+AlignTrailingComments: {Kind: Never}
+AllowShortBlocksOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: WithoutElse
+DerivePointerAlignment: false
+IncludeBlocks: Preserve
+ReflowComments: false
+SortIncludes: Never
+SpaceAfterCStyleCast: true
+Standard: c++20

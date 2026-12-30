@@ -1,0 +1,92 @@
+THIRD-PARTY CODE IN THIS REPOSITORY
+
+This project's own code is in src, tests and cmake (LICENSE). The rest is in third_party, and the chat's page in page (built) and ui (what is changed in it). Every
+licence named here is MIT unless it says otherwise; the text is at the end.
+
+
+1. Strata
+
+   Source     https://github.com/Niko1221/Strata, commit 84b1e8307f5447a2f4a86113b9dedf1556db9506
+   Where      third_party/strata; what was changed is in third_party/strata/PROVENANCE.md
+   Copyright  (c) 2026 Niko1221 and the Strata contributors (third_party/strata/LICENSE)
+
+
+2. What Strata contains of others, in the files kept here
+
+   ggml / llama.cpp, https://github.com/ggml-org/llama.cpp
+   Copyright  (c) 2023-2026 The ggml authors (third_party/strata/third_party/ggml/LICENSE)
+   Where      third_party/strata/third_party/ggml, include/strata/quant/strata-quant-common.h, src/quant, src/kernels/cuda/dequant_bf16.cu,
+              src/kernels/cuda/iq_kernels.cu: block layouts, codebooks, reference arithmetic;
+              src/kernels/cuda/native_*.cu and their headers: kernels adapted from ggml-cuda
+
+   llama.cpp by Agention, https://github.com/agentionai/llama.cpp, commit 073bc9e68
+   Where      third_party/strata/third_party/ggml/ggml-common-tq.h: the trellis formats
+
+   llama-cpp-p100-patches by shinbunbun, https://github.com/shinbunbun/llama-cpp-p100-patches
+   Copyright  (c) 2026 shinbunbun
+   Where      src/kernels/cuda/iq_kernels.cu: the sign masks and the codebook in shared memory
+
+   libstrix by asf0, https://github.com/asf0/libstrix
+   Copyright  (c) asf0 and the libstrix contributors (third_party/strata/third_party/libstrix/NOTICE.md)
+   Where      src/prefill/moe_fused_iq.cu: the workgroup barrier, taken when libstrix was MIT; since 18 November 2026 it is GPL-3.0
+
+   Strata-rdna3 by nicejunjie, https://github.com/nicejunjie/Strata-rdna3
+   Copyright  (c) 2026 Niko1221 and the Strata contributors
+   Where      src/kernels/cuda/megakernel_gdn.cu, src/kernels/cuda/rdna_gr.cu, src/prefill/moe_fused_iq.cu: kernels for AMD's cards
+
+   Strata's forks by alesha-pro (https://github.com/alesha-pro/Strata), rwkeyes (https://github.com/rwkeyes/Strata_Dirigo)
+   and eddoursul (https://github.com/eddoursul/Strata)
+   Copyright  (c) 2026 Niko1221 and the Strata contributors
+   Where      the code under STRATA_Q4_OPT (include/strata/core/q4_opt.hpp); src/kernels/cpu/kq_avx1.cpp; the reading of model files in
+              several parts (include/strata/artifact) and pieces of src/core/verify.cpp and src/prefill
+
+
+3. llama.cpp, for the chat
+
+   Source     https://github.com/ggml-org/llama.cpp, commit 4d2408eae12dd2c937c6ee5d3325f2fcbcd9b009
+   Where      third_party/llama.cpp; what is taken is in third_party/llama.cpp/PROVENANCE.md
+   Copyright  (c) 2023-2026 The ggml authors (third_party/llama.cpp/LICENSE)
+
+   JSON for Modern C++ 3.12.0, https://github.com/nlohmann/json
+   Copyright  (c) 2013-2025 Niels Lohmann
+   Where      third_party/llama.cpp/vendor/nlohmann
+
+   cpp-httplib, https://github.com/yhirose/cpp-httplib
+   Copyright  (c) 2017 yhirose (Yuji Hirose; third_party/llama.cpp/vendor/cpp-httplib/LICENSE)
+   Where      third_party/llama.cpp/vendor/cpp-httplib
+
+
+4. The chat's page
+
+   Source     https://github.com/ggml-org/llama.cpp, tools/ui, commit 050ee92d04c2e1f639025786dea701c70e7d4204
+   Where      page; what is changed is in ui/PROVENANCE.md and ui/page.patch
+   Copyright  (c) 2023-2026 The ggml authors (ui/LICENSE)
+
+   The built page contains 173 packages: page/LICENSES.txt has the licence of each.
+
+
+5. Not in this repository
+
+   The engine is linked with NVIDIA's CUDA runtime and loads cuBLAS, under the NVIDIA CUDA Toolkit EULA. The model, by the Qwen team, is under
+   the Apache License 2.0.
+
+
+The MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

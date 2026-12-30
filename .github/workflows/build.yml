@@ -1,0 +1,35 @@
+# On every change: runs the tests and compiles the engine. There is no NVIDIA card here, so the
+# engine itself is tested by hand, with tests/model_test.cpp.
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: .github\build.bat build-tests -DLLAPIS_ENGINE=OFF
+      - run: ctest --test-dir build-tests --output-on-failure
+
+  engine:
+    runs-on: windows-2022
+    timeout-minutes: 180
+    env:   # a tag is a release, built for every card; otherwise one is enough, and quicker
+      CUDAARCHS: ${{ github.ref_type == 'tag' && '75-real;86-real;89-real;120-real' || '89-real' }}
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        run: .github\cuda.ps1 13.3.0 "$env:RUNNER_TEMP\cuda"
+      - run: .github\build.bat build
+      - run: build\llapis.exe --version
